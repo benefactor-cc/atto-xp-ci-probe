@@ -1,0 +1,35 @@
+name: flow-paths-1229
+on: [push]
+permissions: {}
+jobs:
+  paths:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q cranelift
+          git -C cranelift -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.cranelift.git 69c2fd99dc4335ed3f9ac4d61998388ad112889d
+          git -C cranelift checkout -q --detach FETCH_HEAD
+          test $(git -C cranelift rev-parse HEAD) = 69c2fd99dc4335ed3f9ac4d61998388ad112889d
+          (cd cranelift; echo ====; git grep -lE 'E_VERIFY_UNPROVEN|compile-strict-i64|--verify=strict' -- '*.rs' '*.cs' '*.cpp' '*.java' '*.mjs' '*.sh' |head -24 || :; git ls-files |grep -E 'csproj$|[vV]erified.*rs$'|head -16 || :)
+          git init -q net
+          git -C net -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.net.git 55b18d17674d5441d084494986fbec3e0dae7b5b
+          git -C net checkout -q --detach FETCH_HEAD
+          test $(git -C net rev-parse HEAD) = 55b18d17674d5441d084494986fbec3e0dae7b5b
+          (cd net; echo ====; git grep -lE 'E_VERIFY_UNPROVEN|compile-strict-i64|--verify=strict' -- '*.rs' '*.cs' '*.cpp' '*.java' '*.mjs' '*.sh' |head -24 || :; git ls-files |grep -E 'csproj$|[vV]erified.*rs$'|head -16 || :)
+          git init -q java
+          git -C java -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.java.git 75f38178685783974251639c22e2aa8343b86b36
+          git -C java checkout -q --detach FETCH_HEAD
+          test $(git -C java rev-parse HEAD) = 75f38178685783974251639c22e2aa8343b86b36
+          (cd java; echo ====; git grep -lE 'E_VERIFY_UNPROVEN|compile-strict-i64|--verify=strict' -- '*.rs' '*.cs' '*.cpp' '*.java' '*.mjs' '*.sh' |head -24 || :; git ls-files |grep -E 'csproj$|[vV]erified.*rs$'|head -16 || :)
+          git init -q llvm
+          git -C llvm -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.llvm.git 87dee77095c314e830de5da1552402821c9552a4
+          git -C llvm checkout -q --detach FETCH_HEAD
+          test $(git -C llvm rev-parse HEAD) = 87dee77095c314e830de5da1552402821c9552a4
+          (cd llvm; echo ====; git grep -lE 'E_VERIFY_UNPROVEN|compile-strict-i64|--verify=strict' -- '*.rs' '*.cs' '*.cpp' '*.java' '*.mjs' '*.sh' |head -24 || :; git ls-files |grep -E 'csproj$|[vV]erified.*rs$'|head -16 || :)
+          git init -q forge
+          git -C forge -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.forge.git a4da5ce3f8c17264ed91fba98aaefdcd1031f2f9
+          git -C forge checkout -q --detach FETCH_HEAD
+          test $(git -C forge rev-parse HEAD) = a4da5ce3f8c17264ed91fba98aaefdcd1031f2f9
+          (cd forge; echo ====; git grep -lE 'E_VERIFY_UNPROVEN|compile-strict-i64|--verify=strict' -- '*.rs' '*.cs' '*.cpp' '*.java' '*.mjs' '*.sh' |head -24 || :; git ls-files |grep -E 'csproj$|[vV]erified.*rs$'|head -16 || :)
