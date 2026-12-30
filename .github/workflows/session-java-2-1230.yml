@@ -1,0 +1,27 @@
+name: session-java-2-1230
+on: [push]
+permissions: {}
+jobs:
+  check:
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          set -euo pipefail
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git d55bc2754d3a255ba2b3eaafaf38a9623aa369ea
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = d55bc2754d3a255ba2b3eaafaf38a9623aa369ea
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.java.git 8302df36f49ef6bed66ee3c60c154313f0feb20b
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = 8302df36f49ef6bed66ee3c60c154313f0feb20b
+          export JAVA_HOME=$JAVA_HOME_25_X64
+          export PATH="$JAVA_HOME/bin:$PATH"
+          (cd src && mvn -q -DskipTests compile dependency:build-classpath -Dmdep.outputFile="$PWD/classpath")
+          path="$PWD/src/target/classes:$(cat src/classpath)"
+          rc=0
+          node suite/bin/check-file-session.mjs java "$path" || rc=1
+          (cd src && mvn -Dtest=ActorProtocolTypestateV1Test,ActorProtocolSourceCfgV1Test,ActorProtocolAffineCfgV1Test,ActorProtocolNominalResolverV1Test test)
+          exit $rc
