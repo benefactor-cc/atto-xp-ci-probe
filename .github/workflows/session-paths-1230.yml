@@ -1,0 +1,18 @@
+name: session-paths-1230
+on: [push]
+permissions: {}
+jobs:
+  check:
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q java
+          git -C java -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.java.git a8013e407b55f9ab56dc30ffa07c5ac4f11ec31a
+          git -C java checkout -q --detach FETCH_HEAD
+          git -C java grep -lE 'E_PROTOCOL_|UNSUPPORTED_PROTOCOL_LOWERING|complete_protocol' -- '*.java' '*.cpp' '*.hpp' '*.h' '*.cc' | head -70 || true
+          git init -q llvm
+          git -C llvm -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.llvm.git 76d283515f31ce22137ecb58738cb27435640f4c
+          git -C llvm checkout -q --detach FETCH_HEAD
+          git -C llvm grep -lE 'E_PROTOCOL_|UNSUPPORTED_PROTOCOL_LOWERING|complete_protocol' -- '*.java' '*.cpp' '*.hpp' '*.h' '*.cc' | head -70 || true
