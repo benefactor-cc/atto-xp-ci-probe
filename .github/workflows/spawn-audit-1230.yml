@@ -1,0 +1,29 @@
+name: spawn-audit-1230
+on: [push]
+permissions: {}
+jobs:
+  check:
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.rs.git c37d240432fcc98d19fd3a7878898f110f5857c1
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = c37d240432fcc98d19fd3a7878898f110f5857c1
+          cd src
+          cat >tests/spawn_audit.rs <<'EOF'
+          use atto_compiler::actor_protocol_typestate::inspect_source;
+          #[test]
+          fn invisible_spawn() {
+              let good=include_str!("fixtures/actor-protocol-typestate-v1/file-session-static-valid.atto");
+              for statement in ["spawn FileServer();", "val lost = spawn FileServer();", "log(await spawn FileServer());", "val lost = (await spawn FileServer());"] {
+                  let source=good.replace("return 0;", &format!("{statement} return 0;"));
+                  let result=inspect_source(&source);
+                  println!("SPAWN {statement} {:?}", result.as_ref().map(|x|x.as_ref().map(|p|p.completed_handles)).map_err(|e|e.code));
+              }
+          }
+          
+          EOF
+          cargo test --locked --offline --test spawn_audit -- --nocapture
