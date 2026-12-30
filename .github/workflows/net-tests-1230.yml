@@ -1,0 +1,16 @@
+name: net-tests-1230
+on: [push]
+permissions: {}
+jobs:
+  proofs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.net.git 278632ac3b872737cd0071af99c54a49ebe0df68
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = 278632ac3b872737cd0071af99c54a49ebe0df68
+          cd src
+          dotnet run -c Release --project verification/StrictI64Proof/StrictI64Proof.csproj
