@@ -1,0 +1,292 @@
+name: net-integrated-1230
+on: [push]
+permissions: {}
+jobs:
+  net0:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 7287134264553e91a2cf95e49412601874738430
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 7287134264553e91a2cf95e49412601874738430
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.net.git 19277000afab8358f9371aa07022147062e7d47c
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = 19277000afab8358f9371aa07022147062e7d47c
+          cd src
+          dotnet --version
+          tmp=$(mktemp -d)
+          dotnet publish compiler/Ores.Net.Compiler/Ores.Net.Compiler.csproj -c Release -r linux-x64 -o "$tmp/compiler"
+          bash verification/assert-linux-native-release.sh "$tmp/compiler/oresnet"
+          failed=0
+          count=0
+          host=host/Ores.Net.NativeHost/Ores.Net.NativeHost.csproj
+          jq -s '[.[].cases[]]' ../suite/fixtures/verified-core-strict-i64-v1/{cases,guarded-contracts}.json > "$tmp/cases"
+          jq -e 'length==162 and (map(.id)|unique|length)==162' "$tmp/cases"
+          for c in $(jq -cr 'to_entries[]|select(.key%6==0)|.value|@base64' "$tmp/cases"); do
+            count=$((count+1))
+            row=$(echo "$c"|base64 -d)
+            id=$(jq -r .id <<<"$row")
+            dir="$tmp/$id"
+            mkdir "$dir"
+            jq -j .source <<<"$row" > "$dir/in.atto"
+            dll="$dir/OresGenerated.dll"
+            status=0
+            "$tmp/compiler/oresnet" compile-strict-i64 "$dir/in.atto" --out "$dll" >"$dir/out" 2>"$dir/err" || status=$?
+            if jq -e '.expected.kind=="diagnostic"' <<<"$row" >/dev/null; then
+              if [[ "$status" == 1 && ! -e "$dll" ]] && grep -Fq "$(jq -r .expected.category <<<"$row"):" "$dir/err"; then echo PASS "$id"; else echo FAIL "$id"; cat "$dir/err"; failed=1; fi
+            elif [[ "$status" == 0 && -s "$dll" ]]; then
+              dotnet clean "$host" -c Release -r linux-x64 "-p:GeneratedAssembly=$dll" -v:q
+              dotnet publish "$host" -c Release -r linux-x64 "-p:GeneratedAssembly=$dll" -o "$dir/bin" -v:q
+              bash verification/assert-linux-native-release.sh "$dir/bin/oreslang-app"
+              timeout 10 "$dir/bin/oreslang-app" >"$dir/value" 2>"$dir/log"
+              cmp "$dir/value" <(jq -r .expected.decimal <<<"$row")
+              test ! -s "$dir/log"
+              echo PASS "$id"
+            else echo FAIL "$id"; cat "$dir/err"; failed=1; fi
+          done
+          test "$count" = 27
+          exit "$failed"
+  net1:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 7287134264553e91a2cf95e49412601874738430
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 7287134264553e91a2cf95e49412601874738430
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.net.git 19277000afab8358f9371aa07022147062e7d47c
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = 19277000afab8358f9371aa07022147062e7d47c
+          cd src
+          dotnet --version
+          tmp=$(mktemp -d)
+          dotnet publish compiler/Ores.Net.Compiler/Ores.Net.Compiler.csproj -c Release -r linux-x64 -o "$tmp/compiler"
+          bash verification/assert-linux-native-release.sh "$tmp/compiler/oresnet"
+          failed=0
+          count=0
+          host=host/Ores.Net.NativeHost/Ores.Net.NativeHost.csproj
+          jq -s '[.[].cases[]]' ../suite/fixtures/verified-core-strict-i64-v1/{cases,guarded-contracts}.json > "$tmp/cases"
+          jq -e 'length==162 and (map(.id)|unique|length)==162' "$tmp/cases"
+          for c in $(jq -cr 'to_entries[]|select(.key%6==1)|.value|@base64' "$tmp/cases"); do
+            count=$((count+1))
+            row=$(echo "$c"|base64 -d)
+            id=$(jq -r .id <<<"$row")
+            dir="$tmp/$id"
+            mkdir "$dir"
+            jq -j .source <<<"$row" > "$dir/in.atto"
+            dll="$dir/OresGenerated.dll"
+            status=0
+            "$tmp/compiler/oresnet" compile-strict-i64 "$dir/in.atto" --out "$dll" >"$dir/out" 2>"$dir/err" || status=$?
+            if jq -e '.expected.kind=="diagnostic"' <<<"$row" >/dev/null; then
+              if [[ "$status" == 1 && ! -e "$dll" ]] && grep -Fq "$(jq -r .expected.category <<<"$row"):" "$dir/err"; then echo PASS "$id"; else echo FAIL "$id"; cat "$dir/err"; failed=1; fi
+            elif [[ "$status" == 0 && -s "$dll" ]]; then
+              dotnet clean "$host" -c Release -r linux-x64 "-p:GeneratedAssembly=$dll" -v:q
+              dotnet publish "$host" -c Release -r linux-x64 "-p:GeneratedAssembly=$dll" -o "$dir/bin" -v:q
+              bash verification/assert-linux-native-release.sh "$dir/bin/oreslang-app"
+              timeout 10 "$dir/bin/oreslang-app" >"$dir/value" 2>"$dir/log"
+              cmp "$dir/value" <(jq -r .expected.decimal <<<"$row")
+              test ! -s "$dir/log"
+              echo PASS "$id"
+            else echo FAIL "$id"; cat "$dir/err"; failed=1; fi
+          done
+          test "$count" = 27
+          exit "$failed"
+  net2:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 7287134264553e91a2cf95e49412601874738430
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 7287134264553e91a2cf95e49412601874738430
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.net.git 19277000afab8358f9371aa07022147062e7d47c
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = 19277000afab8358f9371aa07022147062e7d47c
+          cd src
+          dotnet --version
+          tmp=$(mktemp -d)
+          dotnet publish compiler/Ores.Net.Compiler/Ores.Net.Compiler.csproj -c Release -r linux-x64 -o "$tmp/compiler"
+          bash verification/assert-linux-native-release.sh "$tmp/compiler/oresnet"
+          failed=0
+          count=0
+          host=host/Ores.Net.NativeHost/Ores.Net.NativeHost.csproj
+          jq -s '[.[].cases[]]' ../suite/fixtures/verified-core-strict-i64-v1/{cases,guarded-contracts}.json > "$tmp/cases"
+          jq -e 'length==162 and (map(.id)|unique|length)==162' "$tmp/cases"
+          for c in $(jq -cr 'to_entries[]|select(.key%6==2)|.value|@base64' "$tmp/cases"); do
+            count=$((count+1))
+            row=$(echo "$c"|base64 -d)
+            id=$(jq -r .id <<<"$row")
+            dir="$tmp/$id"
+            mkdir "$dir"
+            jq -j .source <<<"$row" > "$dir/in.atto"
+            dll="$dir/OresGenerated.dll"
+            status=0
+            "$tmp/compiler/oresnet" compile-strict-i64 "$dir/in.atto" --out "$dll" >"$dir/out" 2>"$dir/err" || status=$?
+            if jq -e '.expected.kind=="diagnostic"' <<<"$row" >/dev/null; then
+              if [[ "$status" == 1 && ! -e "$dll" ]] && grep -Fq "$(jq -r .expected.category <<<"$row"):" "$dir/err"; then echo PASS "$id"; else echo FAIL "$id"; cat "$dir/err"; failed=1; fi
+            elif [[ "$status" == 0 && -s "$dll" ]]; then
+              dotnet clean "$host" -c Release -r linux-x64 "-p:GeneratedAssembly=$dll" -v:q
+              dotnet publish "$host" -c Release -r linux-x64 "-p:GeneratedAssembly=$dll" -o "$dir/bin" -v:q
+              bash verification/assert-linux-native-release.sh "$dir/bin/oreslang-app"
+              timeout 10 "$dir/bin/oreslang-app" >"$dir/value" 2>"$dir/log"
+              cmp "$dir/value" <(jq -r .expected.decimal <<<"$row")
+              test ! -s "$dir/log"
+              echo PASS "$id"
+            else echo FAIL "$id"; cat "$dir/err"; failed=1; fi
+          done
+          test "$count" = 27
+          exit "$failed"
+  net3:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 7287134264553e91a2cf95e49412601874738430
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 7287134264553e91a2cf95e49412601874738430
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.net.git 19277000afab8358f9371aa07022147062e7d47c
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = 19277000afab8358f9371aa07022147062e7d47c
+          cd src
+          dotnet --version
+          tmp=$(mktemp -d)
+          dotnet publish compiler/Ores.Net.Compiler/Ores.Net.Compiler.csproj -c Release -r linux-x64 -o "$tmp/compiler"
+          bash verification/assert-linux-native-release.sh "$tmp/compiler/oresnet"
+          failed=0
+          count=0
+          host=host/Ores.Net.NativeHost/Ores.Net.NativeHost.csproj
+          jq -s '[.[].cases[]]' ../suite/fixtures/verified-core-strict-i64-v1/{cases,guarded-contracts}.json > "$tmp/cases"
+          jq -e 'length==162 and (map(.id)|unique|length)==162' "$tmp/cases"
+          for c in $(jq -cr 'to_entries[]|select(.key%6==3)|.value|@base64' "$tmp/cases"); do
+            count=$((count+1))
+            row=$(echo "$c"|base64 -d)
+            id=$(jq -r .id <<<"$row")
+            dir="$tmp/$id"
+            mkdir "$dir"
+            jq -j .source <<<"$row" > "$dir/in.atto"
+            dll="$dir/OresGenerated.dll"
+            status=0
+            "$tmp/compiler/oresnet" compile-strict-i64 "$dir/in.atto" --out "$dll" >"$dir/out" 2>"$dir/err" || status=$?
+            if jq -e '.expected.kind=="diagnostic"' <<<"$row" >/dev/null; then
+              if [[ "$status" == 1 && ! -e "$dll" ]] && grep -Fq "$(jq -r .expected.category <<<"$row"):" "$dir/err"; then echo PASS "$id"; else echo FAIL "$id"; cat "$dir/err"; failed=1; fi
+            elif [[ "$status" == 0 && -s "$dll" ]]; then
+              dotnet clean "$host" -c Release -r linux-x64 "-p:GeneratedAssembly=$dll" -v:q
+              dotnet publish "$host" -c Release -r linux-x64 "-p:GeneratedAssembly=$dll" -o "$dir/bin" -v:q
+              bash verification/assert-linux-native-release.sh "$dir/bin/oreslang-app"
+              timeout 10 "$dir/bin/oreslang-app" >"$dir/value" 2>"$dir/log"
+              cmp "$dir/value" <(jq -r .expected.decimal <<<"$row")
+              test ! -s "$dir/log"
+              echo PASS "$id"
+            else echo FAIL "$id"; cat "$dir/err"; failed=1; fi
+          done
+          test "$count" = 27
+          exit "$failed"
+  net4:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 7287134264553e91a2cf95e49412601874738430
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 7287134264553e91a2cf95e49412601874738430
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.net.git 19277000afab8358f9371aa07022147062e7d47c
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = 19277000afab8358f9371aa07022147062e7d47c
+          cd src
+          dotnet --version
+          tmp=$(mktemp -d)
+          dotnet publish compiler/Ores.Net.Compiler/Ores.Net.Compiler.csproj -c Release -r linux-x64 -o "$tmp/compiler"
+          bash verification/assert-linux-native-release.sh "$tmp/compiler/oresnet"
+          failed=0
+          count=0
+          host=host/Ores.Net.NativeHost/Ores.Net.NativeHost.csproj
+          jq -s '[.[].cases[]]' ../suite/fixtures/verified-core-strict-i64-v1/{cases,guarded-contracts}.json > "$tmp/cases"
+          jq -e 'length==162 and (map(.id)|unique|length)==162' "$tmp/cases"
+          for c in $(jq -cr 'to_entries[]|select(.key%6==4)|.value|@base64' "$tmp/cases"); do
+            count=$((count+1))
+            row=$(echo "$c"|base64 -d)
+            id=$(jq -r .id <<<"$row")
+            dir="$tmp/$id"
+            mkdir "$dir"
+            jq -j .source <<<"$row" > "$dir/in.atto"
+            dll="$dir/OresGenerated.dll"
+            status=0
+            "$tmp/compiler/oresnet" compile-strict-i64 "$dir/in.atto" --out "$dll" >"$dir/out" 2>"$dir/err" || status=$?
+            if jq -e '.expected.kind=="diagnostic"' <<<"$row" >/dev/null; then
+              if [[ "$status" == 1 && ! -e "$dll" ]] && grep -Fq "$(jq -r .expected.category <<<"$row"):" "$dir/err"; then echo PASS "$id"; else echo FAIL "$id"; cat "$dir/err"; failed=1; fi
+            elif [[ "$status" == 0 && -s "$dll" ]]; then
+              dotnet clean "$host" -c Release -r linux-x64 "-p:GeneratedAssembly=$dll" -v:q
+              dotnet publish "$host" -c Release -r linux-x64 "-p:GeneratedAssembly=$dll" -o "$dir/bin" -v:q
+              bash verification/assert-linux-native-release.sh "$dir/bin/oreslang-app"
+              timeout 10 "$dir/bin/oreslang-app" >"$dir/value" 2>"$dir/log"
+              cmp "$dir/value" <(jq -r .expected.decimal <<<"$row")
+              test ! -s "$dir/log"
+              echo PASS "$id"
+            else echo FAIL "$id"; cat "$dir/err"; failed=1; fi
+          done
+          test "$count" = 27
+          exit "$failed"
+  net5:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 7287134264553e91a2cf95e49412601874738430
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 7287134264553e91a2cf95e49412601874738430
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.net.git 19277000afab8358f9371aa07022147062e7d47c
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = 19277000afab8358f9371aa07022147062e7d47c
+          cd src
+          dotnet --version
+          tmp=$(mktemp -d)
+          dotnet publish compiler/Ores.Net.Compiler/Ores.Net.Compiler.csproj -c Release -r linux-x64 -o "$tmp/compiler"
+          bash verification/assert-linux-native-release.sh "$tmp/compiler/oresnet"
+          failed=0
+          count=0
+          host=host/Ores.Net.NativeHost/Ores.Net.NativeHost.csproj
+          jq -s '[.[].cases[]]' ../suite/fixtures/verified-core-strict-i64-v1/{cases,guarded-contracts}.json > "$tmp/cases"
+          jq -e 'length==162 and (map(.id)|unique|length)==162' "$tmp/cases"
+          for c in $(jq -cr 'to_entries[]|select(.key%6==5)|.value|@base64' "$tmp/cases"); do
+            count=$((count+1))
+            row=$(echo "$c"|base64 -d)
+            id=$(jq -r .id <<<"$row")
+            dir="$tmp/$id"
+            mkdir "$dir"
+            jq -j .source <<<"$row" > "$dir/in.atto"
+            dll="$dir/OresGenerated.dll"
+            status=0
+            "$tmp/compiler/oresnet" compile-strict-i64 "$dir/in.atto" --out "$dll" >"$dir/out" 2>"$dir/err" || status=$?
+            if jq -e '.expected.kind=="diagnostic"' <<<"$row" >/dev/null; then
+              if [[ "$status" == 1 && ! -e "$dll" ]] && grep -Fq "$(jq -r .expected.category <<<"$row"):" "$dir/err"; then echo PASS "$id"; else echo FAIL "$id"; cat "$dir/err"; failed=1; fi
+            elif [[ "$status" == 0 && -s "$dll" ]]; then
+              dotnet clean "$host" -c Release -r linux-x64 "-p:GeneratedAssembly=$dll" -v:q
+              dotnet publish "$host" -c Release -r linux-x64 "-p:GeneratedAssembly=$dll" -o "$dir/bin" -v:q
+              bash verification/assert-linux-native-release.sh "$dir/bin/oreslang-app"
+              timeout 10 "$dir/bin/oreslang-app" >"$dir/value" 2>"$dir/log"
+              cmp "$dir/value" <(jq -r .expected.decimal <<<"$row")
+              test ! -s "$dir/log"
+              echo PASS "$id"
+            else echo FAIL "$id"; cat "$dir/err"; failed=1; fi
+          done
+          test "$count" = 27
+          exit "$failed"
