@@ -1,0 +1,30 @@
+name: session-merged-1230
+on: [push]
+permissions: {}
+jobs:
+  check:
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 3a3c51f1696d7ca8dc50d557a57a638358bce43d
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 3a3c51f1696d7ca8dc50d557a57a638358bce43d
+          git init -q js
+          git -C js -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.js.git c073ca8c55b0d2234691e7f8afd8c7d16929a2ef
+          git -C js checkout -q --detach FETCH_HEAD
+          test $(git -C js rev-parse HEAD) = c073ca8c55b0d2234691e7f8afd8c7d16929a2ef
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.rs.git c3b97e5dea750a1eb9307218b5160f9885be3619
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = c3b97e5dea750a1eb9307218b5160f9885be3619
+          node --test suite/test/check-file-session.test.mjs
+          node --test js/tests/protocol-session.test.mjs js/tests/callable-scalar-{copy,take}.test.mjs js/tests/reactive-guest.test.mjs js/tests/actor-memory-group.test.mjs
+          node suite/bin/check-file-session.mjs js js
+          node suite/bin/verify-verified-core-strict-i64.mjs js js all
+          node suite/bin/verify-verified-core-strict-i64.mjs js js guarded-contracts
+          (cd src && cargo build --locked --offline --bin attoc)
+          path=src/target/debug/attoc
+          node suite/bin/check-file-session.mjs rs "$path"
