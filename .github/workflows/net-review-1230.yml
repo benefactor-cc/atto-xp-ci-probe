@@ -1,0 +1,23 @@
+name: net-review-1230
+on: [push]
+permissions: {}
+jobs:
+  net:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q
+          git remote add origin https://github.com/atto-lang/atto-source.net.git
+          git fetch -q --no-tags origin fa95a28f45b54e57550bc4d0af74c9686c1d08d0 d15b5c6a8d0639fe7823dadc7373b240663b8e7d
+          git checkout -q --detach d15b5c6a8d0639fe7823dadc7373b240663b8e7d
+          git -c user.name=CI -c user.email=ci@example.invalid merge --no-commit --no-ff fa95a28f45b54e57550bc4d0af74c9686c1d08d0 || test $? -eq 1
+          python3 - <<'PY'
+          import re,subprocess,pathlib
+          for f in subprocess.check_output(['git','diff','--name-only','--diff-filter=U'],text=True).splitlines():
+           if f.endswith('VerifiedRefinementSource.cs'):continue
+           print('FILE',f)
+           for a,b in re.findall('^<<<<<<< .*?\n(.*?)^=======\n(.*?)^>>>>>>> .*?\n',pathlib.Path(f).read_text(),re.S|re.M):
+            print('CONFLICT', len(a),len(b),repr(b[:330]))
+          PY
