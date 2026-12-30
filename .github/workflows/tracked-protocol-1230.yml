@@ -1,0 +1,16 @@
+name: tracked-protocol-1230
+on: [push]
+permissions: {}
+jobs:
+  check:
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.rs.git 9f81e607e98c3825845877b24bf917b0063024c4
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = 9f81e607e98c3825845877b24bf917b0063024c4
+          cd src
+          cargo test --locked --offline --no-fail-fast --lib --test actor_protocol_typestate_source --test owned_unwind_linear_paths -- --include-ignored
