@@ -1,0 +1,21 @@
+name: forge-guard-1229
+on: [push]
+permissions: {}
+jobs:
+  forge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 8da130406bb0a65e10ac4b5766cc13e754d34271
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 8da130406bb0a65e10ac4b5766cc13e754d34271
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.forge.git a4da5ce3f8c17264ed91fba98aaefdcd1031f2f9
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = a4da5ce3f8c17264ed91fba98aaefdcd1031f2f9
+          cmake -S src -B out -DBUILD_TESTING=OFF
+          cmake --build out --target forge_scalar -j3
+          node suite/bin/verify-verified-core-strict-i64.mjs forge out/forge_scalar guarded-contracts src/include
