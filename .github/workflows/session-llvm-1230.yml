@@ -1,0 +1,25 @@
+name: session-llvm-1230
+on: [push]
+permissions: {}
+jobs:
+  check:
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          set -euo pipefail
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git d55bc2754d3a255ba2b3eaafaf38a9623aa369ea
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = d55bc2754d3a255ba2b3eaafaf38a9623aa369ea
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.llvm.git 0bbbc381fcd7a1fae30a0a4b0a0e96f26bd72ab2
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = 0bbbc381fcd7a1fae30a0a4b0a0e96f26bd72ab2
+          sudo apt-get update -qq && sudo apt-get install -y llvm-18-dev clang-18 ninja-build
+          cmake -S src -B out -G Ninja -DLLVM_DIR=/usr/lib/llvm-18/lib/cmake/llvm -DBUILD_TESTING=ON
+          cmake --build out --target oreslang-llvmc atto-native-par-protocol-preflight-test -j3
+          ctest --test-dir out --no-tests=error --output-on-failure -R native_par_protocol_preflight_host_only
+          path=out/oreslang-llvmc
+          node suite/bin/check-file-session.mjs llvm "$path"
