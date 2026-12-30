@@ -1,0 +1,148 @@
+name: flow-scan-1229
+on: [push]
+permissions: {}
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          echo @atto-lang/atto-platform-conformance
+          git init -q r0
+          git -C r0 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 6583b015e3e0f6325bf29a626270282f4b18e8c9
+          git -C r0 checkout -q --detach FETCH_HEAD
+          test $(git -C r0 rev-parse HEAD) = 6583b015e3e0f6325bf29a626270282f4b18e8c9
+          (cd r0; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
+          echo @atto-lang/atto-source.java
+          git init -q r1
+          git -C r1 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.java.git 75f38178685783974251639c22e2aa8343b86b36
+          git -C r1 checkout -q --detach FETCH_HEAD
+          test $(git -C r1 rev-parse HEAD) = 75f38178685783974251639c22e2aa8343b86b36
+          (cd r1; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
+          echo @atto-lang/atto-source.net
+          git init -q r2
+          git -C r2 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.net.git 55b18d17674d5441d084494986fbec3e0dae7b5b
+          git -C r2 checkout -q --detach FETCH_HEAD
+          test $(git -C r2 rev-parse HEAD) = 55b18d17674d5441d084494986fbec3e0dae7b5b
+          (cd r2; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
+          echo @atto-lang/atto-source.llvm
+          git init -q r3
+          git -C r3 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.llvm.git 87dee77095c314e830de5da1552402821c9552a4
+          git -C r3 checkout -q --detach FETCH_HEAD
+          test $(git -C r3 rev-parse HEAD) = 87dee77095c314e830de5da1552402821c9552a4
+          (cd r3; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
+          echo @atto-lang/atto-source.atto
+          git init -q r4
+          git -C r4 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.atto.git 784adb1acf24d98dfb3276f29e3f4bdd59e57c43
+          git -C r4 checkout -q --detach FETCH_HEAD
+          test $(git -C r4 rev-parse HEAD) = 784adb1acf24d98dfb3276f29e3f4bdd59e57c43
+          (cd r4; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
+          echo @atto-lang/atto-source.realtime
+          git init -q r5
+          git -C r5 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.realtime.git 74732291bcbc1f95fc9dfd66d72684f18396bedc
+          git -C r5 checkout -q --detach FETCH_HEAD
+          test $(git -C r5 rev-parse HEAD) = 74732291bcbc1f95fc9dfd66d72684f18396bedc
+          (cd r5; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
+          echo @atto-lang/atto-source.rs
+          git init -q r6
+          git -C r6 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.rs.git 540e330628d01f4d53778ca4083d5650c95c3889
+          git -C r6 checkout -q --detach FETCH_HEAD
+          test $(git -C r6 rev-parse HEAD) = 540e330628d01f4d53778ca4083d5650c95c3889
+          (cd r6; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
+          echo @atto-lang/atto-source.hdl
+          git init -q r7
+          git -C r7 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.hdl.git f519a19f43e44b82b0d786cb4044a0125606e0d7
+          git -C r7 checkout -q --detach FETCH_HEAD
+          test $(git -C r7 rev-parse HEAD) = f519a19f43e44b82b0d786cb4044a0125606e0d7
+          (cd r7; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
+          echo @atto-lang/atto-source.qbe
+          git init -q r8
+          git -C r8 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.qbe.git 842fa488123f7497d761c9d3e789879846226040
+          git -C r8 checkout -q --detach FETCH_HEAD
+          test $(git -C r8 rev-parse HEAD) = 842fa488123f7497d761c9d3e789879846226040
+          (cd r8; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
+          echo @atto-lang/atto-source.lean
+          git init -q r9
+          git -C r9 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.lean.git 92b894a22ac3943fe9f23b004053b572bb737d3f
+          git -C r9 checkout -q --detach FETCH_HEAD
+          test $(git -C r9 rev-parse HEAD) = 92b894a22ac3943fe9f23b004053b572bb737d3f
+          (cd r9; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
+          echo @atto-lang/atto-source.js
+          git init -q r10
+          git -C r10 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.js.git cd6b0f36ba2a3cd3dbc9f6f3815c3fea085024ab
+          git -C r10 checkout -q --detach FETCH_HEAD
+          test $(git -C r10 rev-parse HEAD) = cd6b0f36ba2a3cd3dbc9f6f3815c3fea085024ab
+          (cd r10; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
+          echo @atto-lang/atto-source.haskell
+          git init -q r11
+          git -C r11 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.haskell.git dde0b54951d1183919df53affd8c5f4a214e6d3b
+          git -C r11 checkout -q --detach FETCH_HEAD
+          test $(git -C r11 rev-parse HEAD) = dde0b54951d1183919df53affd8c5f4a214e6d3b
+          (cd r11; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
+          echo @atto-lang/atto-source.forge
+          git init -q r12
+          git -C r12 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.forge.git a4da5ce3f8c17264ed91fba98aaefdcd1031f2f9
+          git -C r12 checkout -q --detach FETCH_HEAD
+          test $(git -C r12 rev-parse HEAD) = a4da5ce3f8c17264ed91fba98aaefdcd1031f2f9
+          (cd r12; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
+          echo @atto-lang/atto-source.zig
+          git init -q r13
+          git -C r13 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.zig.git 8c9f81b4c17bc9edab508280ab09b1ed211f6117
+          git -C r13 checkout -q --detach FETCH_HEAD
+          test $(git -C r13 rev-parse HEAD) = 8c9f81b4c17bc9edab508280ab09b1ed211f6117
+          (cd r13; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
+          echo @atto-lang/atto-source.rust
+          git init -q r14
+          git -C r14 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.rust.git 11248119e57b05eeb42ffde44a474c0602d68868
+          git -C r14 checkout -q --detach FETCH_HEAD
+          test $(git -C r14 rev-parse HEAD) = 11248119e57b05eeb42ffde44a474c0602d68868
+          (cd r14; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
+          echo @atto-lang/atto-source.c
+          git init -q r15
+          git -C r15 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.c.git 29612b81b37be0fe7c137c47858101f78c294131
+          git -C r15 checkout -q --detach FETCH_HEAD
+          test $(git -C r15 rev-parse HEAD) = 29612b81b37be0fe7c137c47858101f78c294131
+          (cd r15; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
+          echo @atto-lang/atto-source.wasmtime
+          git init -q r16
+          git -C r16 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.wasmtime.git 784c756b4cc3ba1b5f2ec17c8e65a45afb1fe87f
+          git -C r16 checkout -q --detach FETCH_HEAD
+          test $(git -C r16 rev-parse HEAD) = 784c756b4cc3ba1b5f2ec17c8e65a45afb1fe87f
+          (cd r16; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
+          echo @atto-lang/atto-source.mlir
+          git init -q r17
+          git -C r17 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.mlir.git d6710f61a58cef8f25bd139afa92c3eb6125e2c2
+          git -C r17 checkout -q --detach FETCH_HEAD
+          test $(git -C r17 rev-parse HEAD) = d6710f61a58cef8f25bd139afa92c3eb6125e2c2
+          (cd r17; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
+          echo @atto-lang/atto-source.cranelift
+          git init -q r18
+          git -C r18 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.cranelift.git 69c2fd99dc4335ed3f9ac4d61998388ad112889d
+          git -C r18 checkout -q --detach FETCH_HEAD
+          test $(git -C r18 rev-parse HEAD) = 69c2fd99dc4335ed3f9ac4d61998388ad112889d
+          (cd r18; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
+          echo @atto-lang/atto-source.compcert
+          git init -q r19
+          git -C r19 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.compcert.git d7df63c0efe9bff73ba05bbe08c19cc8ac42b3da
+          git -C r19 checkout -q --detach FETCH_HEAD
+          test $(git -C r19 rev-parse HEAD) = d7df63c0efe9bff73ba05bbe08c19cc8ac42b3da
+          (cd r19; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
+          echo @atto-lang/atto-source.ocaml
+          git init -q r20
+          git -C r20 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.ocaml.git 1c64de127dcab2e9578e95c5a159a53b1260af9a
+          git -C r20 checkout -q --detach FETCH_HEAD
+          test $(git -C r20 rev-parse HEAD) = 1c64de127dcab2e9578e95c5a159a53b1260af9a
+          (cd r20; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
+          echo @atto-lang/atto-source.gcc
+          git init -q r21
+          git -C r21 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.gcc.git 3b0d226a59d9c94b16ad4cb228be6ef14fa387b4
+          git -C r21 checkout -q --detach FETCH_HEAD
+          test $(git -C r21 rev-parse HEAD) = 3b0d226a59d9c94b16ad4cb228be6ef14fa387b4
+          (cd r21; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
+          echo @atto-lang/atto-source.mini
+          git init -q r22
+          git -C r22 -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.mini.git 044eca26f9ef4bd5a58c94408c89dda42ee873a9
+          git -C r22 checkout -q --detach FETCH_HEAD
+          test $(git -C r22 rev-parse HEAD) = 044eca26f9ef4bd5a58c94408c89dda42ee873a9
+          (cd r22; ls |grep -E 'build|Make|pom|\.sln|Cargo|CMake|package.json' || :; git ls-files |grep -Ei '(strict[-_]?verif|refinement|verified[_-]?core|verified[_-]?quantit|strict[_-]?loop|contract[_-]?flow)'|head -14 || :)
