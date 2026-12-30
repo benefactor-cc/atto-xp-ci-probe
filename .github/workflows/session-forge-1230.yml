@@ -1,0 +1,26 @@
+name: session-forge-1230
+on: [push]
+permissions: {}
+jobs:
+  check:
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          set -euo pipefail
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git d55bc2754d3a255ba2b3eaafaf38a9623aa369ea
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = d55bc2754d3a255ba2b3eaafaf38a9623aa369ea
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.forge.git 3dde948136f960809eff1152b51b3a64dcb47f6b
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = 3dde948136f960809eff1152b51b3a64dcb47f6b
+          cmake -S src -B out -DBUILD_TESTING=OFF
+          cmake --build out --target forge_scalar scalar_parser_test -j3
+          rc=0
+          out/scalar_parser_test || rc=1
+          path=out/forge_scalar
+          node suite/bin/check-file-session.mjs forge "$path"
+          exit $rc
