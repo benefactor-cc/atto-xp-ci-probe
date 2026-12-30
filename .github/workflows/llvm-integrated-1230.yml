@@ -1,0 +1,24 @@
+name: llvm-integrated-1230
+on: [push]
+permissions: {}
+jobs:
+  llvm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 7287134264553e91a2cf95e49412601874738430
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 7287134264553e91a2cf95e49412601874738430
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.llvm.git 7aa9e3f08b57d174fd4e5c2ad9bd6a05186309ed
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = 7aa9e3f08b57d174fd4e5c2ad9bd6a05186309ed
+          sudo apt-get update -qq && sudo apt-get install -y llvm-18-dev clang-18 ninja-build
+          cmake -S src -B out -G Ninja -DLLVM_DIR=/usr/lib/llvm-18/lib/cmake/llvm -DBUILD_TESTING=ON
+          cmake --build out --target oreslang-llvmc oreslang-native-strict-i64-verified-parser-test -j3 -- -k 10
+          ctest --test-dir out --no-tests=error --output-on-failure -R "^native_strict_i64_verified_parser$"
+          node suite/bin/verify-verified-core-strict-i64.mjs llvm out/oreslang-llvmc guarded-contracts clang-18
+          node suite/bin/verify-verified-core-strict-i64.mjs llvm out/oreslang-llvmc all clang-18
