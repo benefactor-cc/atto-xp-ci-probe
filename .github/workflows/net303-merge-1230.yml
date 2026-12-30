@@ -1,0 +1,18 @@
+name: net303-merge-1230
+on: [push]
+permissions: {}
+jobs:
+  net:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q
+          git remote add origin https://github.com/atto-lang/atto-source.net.git
+          git fetch -q --no-tags origin fa95a28f45b54e57550bc4d0af74c9686c1d08d0 d15b5c6a8d0639fe7823dadc7373b240663b8e7d
+          git checkout -q --detach d15b5c6a8d0639fe7823dadc7373b240663b8e7d
+          git -c user.name=CI -c user.email=ci@example.invalid merge --no-commit --no-ff undefined || test $? -eq 1
+          git diff --stat --cached
+          git diff --name-only --diff-filter=U |while read file;do echo "@@ $file";grep -c '^<<<<<<<' "$file" || true;done
+          git diff --check || true
