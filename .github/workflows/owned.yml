@@ -1,0 +1,32 @@
+name: Rust verified quantity 5
+on: [push]
+permissions: {}
+jobs:
+  compiler:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      GIT_TERMINAL_PROMPT: '0'
+      HEAD_SHA: 28effb00dc516b8f8127821ed1bd56ddc1c2f802
+      CARGO_BUILD_JOBS: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - name: Fetch public compiler without credentials and verify objects
+        run: |
+          set -euo pipefail
+          git init -q
+          git -c fetch.fsckObjects=true fetch --no-tags --depth=1 https://github.com/atto-lang/atto-source.rs.git "$HEAD_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git fsck --full --no-dangling
+          git rev-parse 'HEAD^{tree}'
+          test -z "$(git status --porcelain)"
+      - name: Run full compiler library and ownership guests
+        run: |
+          set -euo pipefail
+          rustc --version
+          node --version
+          cargo build --locked --offline --bin attoc
+          ATTOC="$PWD/target/debug/attoc" node tests/defer_recover_guest.mjs
+          cargo test --locked --offline --lib -- --include-ignored
+          cargo test --locked --offline --test measure_prelude --test verified_quantity_file_entry  --test strict_comparison_edges --test scoped_telemetry_guest --test owned_unwind_linear_paths --test ownership_arrow_scalar --test ownership_arrow_wasm_guest -- --include-ignored
