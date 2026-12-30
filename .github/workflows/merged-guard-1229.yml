@@ -1,0 +1,77 @@
+name: merged-guard-1229
+on: [push]
+permissions: {}
+jobs:
+  rs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 7287134264553e91a2cf95e49412601874738430
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 7287134264553e91a2cf95e49412601874738430
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.rs.git 540e330628d01f4d53778ca4083d5650c95c3889
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = 540e330628d01f4d53778ca4083d5650c95c3889
+          cd src
+          cargo build --locked --bin attoc
+          cd ..
+          node suite/bin/verify-verified-core-strict-i64.mjs rs src/target/debug/attoc guarded-contracts 
+          node suite/bin/verify-verified-core-strict-i64.mjs rs src/target/debug/attoc all
+  js:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 7287134264553e91a2cf95e49412601874738430
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 7287134264553e91a2cf95e49412601874738430
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.js.git e4e6d06d9a06fc537bfed5b4af576b2cec021c84
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = e4e6d06d9a06fc537bfed5b4af576b2cec021c84
+          node --version
+          node suite/bin/verify-verified-core-strict-i64.mjs js src guarded-contracts 
+          node suite/bin/verify-verified-core-strict-i64.mjs js src all
+  cranelift:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 7287134264553e91a2cf95e49412601874738430
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 7287134264553e91a2cf95e49412601874738430
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.cranelift.git aeea8522813e0a08f827e46619ebbbeeb3fe1fa5
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = aeea8522813e0a08f827e46619ebbbeeb3fe1fa5
+          cd src
+          cargo build --locked --bin orescranelift
+          cd ..
+          node suite/bin/verify-verified-core-strict-i64.mjs cranelift src/target/debug/orescranelift guarded-contracts 
+          node suite/bin/verify-verified-core-strict-i64.mjs cranelift src/target/debug/orescranelift all
+  forge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 7287134264553e91a2cf95e49412601874738430
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 7287134264553e91a2cf95e49412601874738430
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.forge.git a341eea52da84ff2f90aff9e3c7e029214cf4650
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = a341eea52da84ff2f90aff9e3c7e029214cf4650
+          cmake -S src -B out -DBUILD_TESTING=OFF
+          cmake --build out --target forge_scalar -j3
+          node suite/bin/verify-verified-core-strict-i64.mjs forge out/forge_scalar guarded-contracts src/include
+          node suite/bin/verify-verified-core-strict-i64.mjs forge out/forge_scalar all src/include
