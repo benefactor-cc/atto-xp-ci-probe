@@ -1,0 +1,22 @@
+name: js-session-2-1230
+on: [push]
+permissions: {}
+jobs:
+  check:
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 6eac260395cdbc29aa814d8b29ab16a752872355
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 6eac260395cdbc29aa814d8b29ab16a752872355
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.js.git 3e11136d6a5ceb2722923d54202700927164e186
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = 3e11136d6a5ceb2722923d54202700927164e186
+          node --test src/tests/protocol-session.test.mjs src/tests/callable-scalar-{copy,take}.test.mjs src/tests/reactive-guest.test.mjs
+          node suite/bin/check-file-session.mjs js src
+          node suite/bin/verify-verified-core-strict-i64.mjs js src all
+          node suite/bin/verify-verified-core-strict-i64.mjs js src guarded-contracts
