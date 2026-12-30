@@ -1,0 +1,32 @@
+name: guard-live-merge-1229
+on: [push]
+permissions: {}
+jobs:
+  java:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q
+          git remote add origin https://github.com/atto-lang/atto-source.java.git
+          git fetch -q --filter=blob:none --no-tags origin a7d0d5f67a59a41546309668fcbcdd4e65bff675 75f38178685783974251639c22e2aa8343b86b36
+          git checkout -q --detach 75f38178685783974251639c22e2aa8343b86b36
+          git -c user.name=CI -c user.email=ci@example.invalid merge --no-commit --no-ff a7d0d5f67a59a41546309668fcbcdd4e65bff675 || git diff --name-only --diff-filter=U
+          git diff --stat --cached |tail -3
+          git diff --name-only --diff-filter=U |while read file;do echo "@@ $file";grep -c '^<<<<<<<' "$file" || true;done
+          git diff --check || true
+  llvm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q
+          git remote add origin https://github.com/atto-lang/atto-source.llvm.git
+          git fetch -q --filter=blob:none --no-tags origin 93ff97bc0ccc4fba52ac1bed3aa2a6936d944538 87dee77095c314e830de5da1552402821c9552a4
+          git checkout -q --detach 87dee77095c314e830de5da1552402821c9552a4
+          git -c user.name=CI -c user.email=ci@example.invalid merge --no-commit --no-ff 93ff97bc0ccc4fba52ac1bed3aa2a6936d944538 || git diff --name-only --diff-filter=U
+          git diff --stat --cached |tail -3
+          git diff --name-only --diff-filter=U |while read file;do echo "@@ $file";grep -c '^<<<<<<<' "$file" || true;done
+          git diff --check || true
