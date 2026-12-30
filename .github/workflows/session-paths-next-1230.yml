@@ -1,0 +1,25 @@
+name: session-paths-next-1230
+on: [push]
+permissions: {}
+jobs:
+  check:
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q net
+          git -C net -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.net.git 9b3cf400a04a8de04713c6d8209d131d03b1014c
+          git -C net checkout -q --detach FETCH_HEAD
+          echo net
+          git -C net grep -lE 'E_PROTOCOL_|UNSUPPORTED_PROTOCOL_LOWERING|complete_protocol|E_SPAWN_OPTIONS_UNSUPPORTED' -- '*.cs' '*.cpp' '*.hpp' '*.rs' | head -40 || true
+          git init -q forge
+          git -C forge -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.forge.git f6e6bb61fa3fc72357f92abb2c773838a31e0ec8
+          git -C forge checkout -q --detach FETCH_HEAD
+          echo forge
+          git -C forge grep -lE 'E_PROTOCOL_|UNSUPPORTED_PROTOCOL_LOWERING|complete_protocol|E_SPAWN_OPTIONS_UNSUPPORTED' -- '*.cs' '*.cpp' '*.hpp' '*.rs' | head -40 || true
+          git init -q cranelift
+          git -C cranelift -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.cranelift.git 88db898d30535a3761e64275adfe0a17941b4e61
+          git -C cranelift checkout -q --detach FETCH_HEAD
+          echo cranelift
+          git -C cranelift grep -lE 'E_PROTOCOL_|UNSUPPORTED_PROTOCOL_LOWERING|complete_protocol|E_SPAWN_OPTIONS_UNSUPPORTED' -- '*.cs' '*.cpp' '*.hpp' '*.rs' | head -40 || true
