@@ -1,0 +1,35 @@
+name: session-pair-new-1230
+on: [push]
+permissions: {}
+jobs:
+  check:
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          set -euo pipefail
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git d55bc2754d3a255ba2b3eaafaf38a9623aa369ea
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = d55bc2754d3a255ba2b3eaafaf38a9623aa369ea
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.js.git 109c44d73c0209be9edcb6f2693e44d742a90849
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = 109c44d73c0209be9edcb6f2693e44d742a90849
+          path=src
+          node suite/bin/check-file-session.mjs js "$path"
+          mkdir rust
+          cd rust
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git d55bc2754d3a255ba2b3eaafaf38a9623aa369ea
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = d55bc2754d3a255ba2b3eaafaf38a9623aa369ea
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.rs.git 50a83f592b729c6744f380b5c7325f2c912c84e3
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = 50a83f592b729c6744f380b5c7325f2c912c84e3
+          (cd src && cargo build --locked --offline --bin attoc)
+          path=src/target/debug/attoc
+          node suite/bin/check-file-session.mjs rs "$path"
