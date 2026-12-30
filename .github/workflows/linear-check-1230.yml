@@ -1,0 +1,51 @@
+name: linear-check-1230
+on: [push]
+permissions: {}
+jobs:
+  check:
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q java
+          git -C java -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.java.git 78de03e36c53a5702c4e912e1d441617bff1cdd7
+          git -C java checkout -q --detach FETCH_HEAD
+          test $(git -C java rev-parse HEAD) = 78de03e36c53a5702c4e912e1d441617bff1cdd7
+          (cd java; echo @java; git ls-files |grep -Ei 'typestate|owned.unwind|linear.obligation|actor.protocol.*cfg|cbc-|owned.cleanup' |grep -vE '^\.github'|head -24 || :;git grep -lE 'E_PROTOCOL_STATE|E_AFFINE_REUSE|typestate_v1' -- '*.rs' '*.cpp' '*.hpp' '*.cs' '*.java' '*.mjs'|head -8 || :)
+          git init -q llvm
+          git -C llvm -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.llvm.git 1ccbbf847fa9cfeff402830728e2040520e15606
+          git -C llvm checkout -q --detach FETCH_HEAD
+          test $(git -C llvm rev-parse HEAD) = 1ccbbf847fa9cfeff402830728e2040520e15606
+          (cd llvm; echo @llvm; git ls-files |grep -Ei 'typestate|owned.unwind|linear.obligation|actor.protocol.*cfg|cbc-|owned.cleanup' |grep -vE '^\.github'|head -24 || :;git grep -lE 'E_PROTOCOL_STATE|E_AFFINE_REUSE|typestate_v1' -- '*.rs' '*.cpp' '*.hpp' '*.cs' '*.java' '*.mjs'|head -8 || :)
+          git init -q net
+          git -C net -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.net.git d34d01dc814b7d0ad8255c88374435a680ed703e
+          git -C net checkout -q --detach FETCH_HEAD
+          test $(git -C net rev-parse HEAD) = d34d01dc814b7d0ad8255c88374435a680ed703e
+          (cd net; echo @net; git ls-files |grep -Ei 'typestate|owned.unwind|linear.obligation|actor.protocol.*cfg|cbc-|owned.cleanup' |grep -vE '^\.github'|head -24 || :;git grep -lE 'E_PROTOCOL_STATE|E_AFFINE_REUSE|typestate_v1' -- '*.rs' '*.cpp' '*.hpp' '*.cs' '*.java' '*.mjs'|head -8 || :)
+          git init -q rs
+          git -C rs -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.rs.git c37d240432fcc98d19fd3a7878898f110f5857c1
+          git -C rs checkout -q --detach FETCH_HEAD
+          test $(git -C rs rev-parse HEAD) = c37d240432fcc98d19fd3a7878898f110f5857c1
+          (cd rs; echo @rs; git ls-files |grep -Ei 'typestate|owned.unwind|linear.obligation|actor.protocol.*cfg|cbc-|owned.cleanup' |grep -vE '^\.github'|head -24 || :;git grep -lE 'E_PROTOCOL_STATE|E_AFFINE_REUSE|typestate_v1' -- '*.rs' '*.cpp' '*.hpp' '*.cs' '*.java' '*.mjs'|head -8 || :)
+          git init -q js
+          git -C js -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.js.git 03eadf08ff12ac7e4e507195b0cffac0821c201e
+          git -C js checkout -q --detach FETCH_HEAD
+          test $(git -C js rev-parse HEAD) = 03eadf08ff12ac7e4e507195b0cffac0821c201e
+          (cd js; echo @js; git ls-files |grep -Ei 'typestate|owned.unwind|linear.obligation|actor.protocol.*cfg|cbc-|owned.cleanup' |grep -vE '^\.github'|head -24 || :;git grep -lE 'E_PROTOCOL_STATE|E_AFFINE_REUSE|typestate_v1' -- '*.rs' '*.cpp' '*.hpp' '*.cs' '*.java' '*.mjs'|head -8 || :)
+          git init -q forge
+          git -C forge -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.forge.git a498912a78059e20a7fb95b5fe82a94a59420fb4
+          git -C forge checkout -q --detach FETCH_HEAD
+          test $(git -C forge rev-parse HEAD) = a498912a78059e20a7fb95b5fe82a94a59420fb4
+          (cd forge; echo @forge; git ls-files |grep -Ei 'typestate|owned.unwind|linear.obligation|actor.protocol.*cfg|cbc-|owned.cleanup' |grep -vE '^\.github'|head -24 || :;git grep -lE 'E_PROTOCOL_STATE|E_AFFINE_REUSE|typestate_v1' -- '*.rs' '*.cpp' '*.hpp' '*.cs' '*.java' '*.mjs'|head -8 || :)
+          git init -q cranelift
+          git -C cranelift -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.cranelift.git 201d5f5df5e78171b1cce164cbb2d8aaee34eecf
+          git -C cranelift checkout -q --detach FETCH_HEAD
+          test $(git -C cranelift rev-parse HEAD) = 201d5f5df5e78171b1cce164cbb2d8aaee34eecf
+          (cd cranelift; echo @cranelift; git ls-files |grep -Ei 'typestate|owned.unwind|linear.obligation|actor.protocol.*cfg|cbc-|owned.cleanup' |grep -vE '^\.github'|head -24 || :;git grep -lE 'E_PROTOCOL_STATE|E_AFFINE_REUSE|typestate_v1' -- '*.rs' '*.cpp' '*.hpp' '*.cs' '*.java' '*.mjs'|head -8 || :)
+          git init -q pc
+          git -C pc -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git c190df0ae1b47d163c173a329c7eeefcb369a040
+          git -C pc checkout -q --detach FETCH_HEAD
+          test $(git -C pc rev-parse HEAD) = c190df0ae1b47d163c173a329c7eeefcb369a040
+          (cd pc; echo @pc; git ls-files |grep -Ei 'typestate|owned.unwind|linear.obligation|actor.protocol.*cfg|cbc-|owned.cleanup' |grep -vE '^\.github'|head -24 || :;git grep -lE 'E_PROTOCOL_STATE|E_AFFINE_REUSE|typestate_v1' -- '*.rs' '*.cpp' '*.hpp' '*.cs' '*.java' '*.mjs'|head -8 || :)
+          
