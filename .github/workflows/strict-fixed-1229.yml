@@ -1,0 +1,45 @@
+name: strict-fixed-1229
+on: [push]
+permissions: {}
+jobs:
+  java:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 7287134264553e91a2cf95e49412601874738430
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 7287134264553e91a2cf95e49412601874738430
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.java.git 43d55f599f919ce60f3a3290f9cbc70a1fbe5fb2
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = 43d55f599f919ce60f3a3290f9cbc70a1fbe5fb2
+          export JAVA_HOME=$JAVA_HOME_25_X64
+          export PATH="$JAVA_HOME/bin:$PATH"
+          mkdir bin
+          printf '#!/bin/bash\nexec "$JAVA_HOME/bin/java" --sun-misc-unsafe-memory-access=allow "$@"\n' > bin/java
+          chmod +x bin/java
+          export PATH="$PWD/bin:$PATH"
+          node suite/bin/verify-verified-core-strict-i64.mjs java src guarded-contracts 
+          node suite/bin/verify-verified-core-strict-i64.mjs java src all
+  llvm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 7287134264553e91a2cf95e49412601874738430
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 7287134264553e91a2cf95e49412601874738430
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.llvm.git 93ff97bc0ccc4fba52ac1bed3aa2a6936d944538
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = 93ff97bc0ccc4fba52ac1bed3aa2a6936d944538
+          sudo apt-get update -qq && sudo apt-get install -y llvm-18-dev clang-18 ninja-build
+          cmake -S src -B out -G Ninja -DLLVM_DIR=/usr/lib/llvm-18/lib/cmake/llvm -DBUILD_TESTING=OFF
+          cmake --build out --target oreslang-llvmc -j3
+          node suite/bin/verify-verified-core-strict-i64.mjs llvm out/oreslang-llvmc guarded-contracts clang-18
+          node suite/bin/verify-verified-core-strict-i64.mjs llvm out/oreslang-llvmc all clang-18
