@@ -1,0 +1,38 @@
+name: Rust refinement flow 628
+on: [push]
+permissions: {}
+jobs:
+  compiler:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      GIT_TERMINAL_PROMPT: '0'
+      HEAD_SHA: 507d77faa87dc2c3d1912dbb531d4be3bc61726a
+      CARGO_BUILD_JOBS: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - name: Fetch public compiler without credentials and verify objects
+        run: |
+          set -euo pipefail
+          git init -q
+          git -c fetch.fsckObjects=true fetch --no-tags --depth=1 https://github.com/atto-lang/atto-source.rs.git "$HEAD_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git fsck --full --no-dangling
+          git rev-parse 'HEAD^{tree}'
+          test -z "$(git status --porcelain)"
+      - name: Run full compiler library and ownership guests
+        run: |
+          set -euo pipefail
+          rustc --version
+          node --version
+          cargo build --locked --offline --bin attoc
+          failed=0
+          cargo test --offline --locked --no-fail-fast --lib --test bare_callable_root_v1 --test callback_annotations --test named_static_call_v1 --test measure_prelude --test verified_quantity_file_entry --test strict_comparison_edges --test units_of_measure --test verified_quantity_guests --test verified_quantity_bindings --test verified_quantity_attachment --test contract_statement_delimiters --test ordinary_refinement_flow -- --include-ignored || failed=1
+          for script in test-verified-refinement-casts test-checked-cast-unit-ascription test-verified-quantity-bindings test-verified-quantity-attachment; do
+            node scripts/$script.mjs "$PWD/target/debug/attoc" || failed=1
+          done
+          rustup target add wasm32-unknown-unknown
+          cargo rustc --lib --offline --locked --release --target wasm32-unknown-unknown --crate-type cdylib -- -C link-arg=--max-memory=67108864
+          node scripts/test-strict-browser-abi.mjs target/wasm32-unknown-unknown/release/atto_compiler.wasm "$PWD/target/debug/attoc" || failed=1
+          exit "$failed"
