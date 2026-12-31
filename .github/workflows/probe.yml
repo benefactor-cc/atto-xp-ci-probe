@@ -8,13 +8,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        which: [pr, main]
+        which: [pr]
     steps:
       - run: |
           git init -q src && cd src
-          git fetch -q https://github.com/atto-lang/atto-source.rs.git 30ed3b826294f150c8d952054ae811b39c8e7398 72cff351f5df8801954c8b2a021569b03a118141
+          git fetch -q https://github.com/atto-lang/atto-source.rs.git 30ed3b826294f150c8d952054ae811b39c8e7398 10cf10cb1778f5e8295542e2da1dae2c50807336
           git checkout -q --detach 30ed3b826294f150c8d952054ae811b39c8e7398
-          if [ "${{ matrix.which }}" = pr ]; then git -c user.name=ci -c user.email=ci@localhost merge -q --no-edit 72cff351f5df8801954c8b2a021569b03a118141; fi
+          if [ "${{ matrix.which }}" = pr ]; then git -c user.name=ci -c user.email=ci@localhost merge -q --no-edit 10cf10cb1778f5e8295542e2da1dae2c50807336; fi
           git log --oneline -1
       - working-directory: src
         run: |
