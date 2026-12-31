@@ -1,10 +1,24 @@
-name: probe
-on: [push, workflow_dispatch]
-permissions:
-  contents: read
+name: atto-source.rs 2471 merged with main
+on: [push]
+permissions: {contents: read}
 jobs:
-  probe:
+  test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        which: [pr, main]
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - run: echo "PROBE_OK runner=$(uname -a)"; git rev-parse HEAD
+      - run: |
+          git init -q src && cd src
+          git fetch -q https://github.com/atto-lang/atto-source.rs.git 30ed3b826294f150c8d952054ae811b39c8e7398 72cff351f5df8801954c8b2a021569b03a118141
+          git checkout -q --detach 30ed3b826294f150c8d952054ae811b39c8e7398
+          if [ "${{ matrix.which }}" = pr ]; then git -c user.name=ci -c user.email=ci@localhost merge -q --no-edit 72cff351f5df8801954c8b2a021569b03a118141; fi
+          git log --oneline -1
+      - working-directory: src
+        run: |
+          rc=0; cargo test --locked --no-fail-fast > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+          grep -cE '^test result: ok' "$RUNNER_TEMP/log" || true
+          grep -E '^test .* FAILED|^error|could not compile|^    `' "$RUNNER_TEMP/log" | sort | head -80
+          exit $rc
