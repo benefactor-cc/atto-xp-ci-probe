@@ -1,0 +1,11 @@
+repo: atto-lang/atto-spec
+pr: 1234
+sha: 2e2da32518eeaf2c389d9f2663581c3e4735ebc8
+workflows:
+  - .github/workflows/compiler-cache-key-reference.yml
+  - .github/workflows/grammar-conformance.yml
+  - .github/workflows/guarantee-resource-accounting-v1.yml
+  - .github/workflows/naming-lint.yml
+  - .github/workflows/nested-wrapper-contract.yml
+  - .github/workflows/semantic-reconciliation-contract.yml
+  - .github/workflows/spec-lint.yml
