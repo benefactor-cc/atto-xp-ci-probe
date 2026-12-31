@@ -1,0 +1,23 @@
+repo: atto-lang/atto-spec
+pr: 1086
+sha: 23969cccf5cb96c67628fb94b9042c23fc75c280
+workflows:
+  - .github/workflows/aot-zero-gc-stage-gates.yml
+  - .github/workflows/boolean-call-reductions.yml
+  - .github/workflows/canonical-operators.yml
+  - .github/workflows/caret-return-contract.yml
+  - .github/workflows/declarations-contract.yml
+  - .github/workflows/enum-pattern-alias-contract.yml
+  - .github/workflows/exceptional-bang-spellings.yml
+  - .github/workflows/grammar-conformance.yml
+  - .github/workflows/guarantee-resource-accounting-v1.yml
+  - .github/workflows/guard-model.yml
+  - .github/workflows/implicit-const-contract.yml
+  - .github/workflows/keyword-taxonomy-contract.yml
+  - .github/workflows/naming-lint.yml
+  - .github/workflows/nested-wrapper-contract.yml
+  - .github/workflows/operator-spelling-contract.yml
+  - .github/workflows/phase-1-conformance.yml
+  - .github/workflows/semantic-reconciliation-contract.yml
+  - .github/workflows/spec-lint.yml
+  - .github/workflows/specification-framework-v1.yml
