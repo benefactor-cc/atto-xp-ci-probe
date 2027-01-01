@@ -1,112 +1,128 @@
-name: compiler mains after the handle_state merges
+name: handle_state in the durable counter compilers
 on: [push]
 permissions: {contents: read}
 jobs:
-  llvm:
+  cranelift-durable:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix: {shard: [1, 2, 3, 4, 5, 6, 7, 8]}
+    timeout-minutes: 40
     steps:
       - name: Clone the exact public commit anonymously
         run: |
           git init -q src && cd src
-          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.llvm.git b6d41fa3d215bebafabd815fd1bad185c62dd205
+          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.cranelift.git 6651f7cb3508c52466de5c690475f4489cb834ae
           git checkout -q --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = b6d41fa3d215bebafabd815fd1bad185c62dd205
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq build-essential cmake clang llvm-dev python3 ninja-build
-      - run: cmake -G Ninja -S src -B src/build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
-      - run: cmake --build src/build --parallel 4 -- -k 0
-      - run: |
-          rc=0; ctest --test-dir src/build --timeout 240 --parallel 3 -I ${{ matrix.shard }},,8 --output-on-failure > "$RUNNER_TEMP/log" 2>&1 || rc=$?
-          echo "SUITE_EXIT=$rc"; sed -n '/tests passed/,$p' "$RUNNER_TEMP/log"
-          { grep -B2 -A25 -E '\*\*\*(Failed|Timeout|Exception|Not Run)' "$RUNNER_TEMP/log" || true; } | tail -n 600 | cut -c1-300
-          grep -q 'tests passed' "$RUNNER_TEMP/log"; exit $rc
-  java:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 150
-    steps:
-      - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
-        with: {version: '25.3', java-version: '25', distribution: graalvm}
-      - name: Clone the exact public commit anonymously
-        run: |
-          git init -q src && cd src
-          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git 5ab31b7c01a61698ff23e385e7429111befecb11
-          git checkout -q --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = 5ab31b7c01a61698ff23e385e7429111befecb11
+          test "$(git rev-parse HEAD)" = 6651f7cb3508c52466de5c690475f4489cb834ae
       - working-directory: src
         run: |
-          rc=0; mvn -B -ntp -Dmaven.test.failure.ignore=false test > "$RUNNER_TEMP/log" 2>&1 || rc=$?
-          echo "SUITE_EXIT=$rc $(grep -E 'Tests run:.*Failures:' "$RUNNER_TEMP/log" | tail -1)"
-          { grep -E '^\[ERROR\]' "$RUNNER_TEMP/log" || true; } | cut -c1-300 | head -150
-          grep -q 'Tests run:' "$RUNNER_TEMP/log"; exit $rc
-  graal:
+          cargo build --locked 2>&1 | tail -3
+          ATTO_CRANELIFT_COMPILER="$PWD/target/debug/orescranelift" node tests/durable_counter_object.mjs
+          echo DURABLE_EXIT=0
+  cranelift-suite:
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
-    steps:
-      - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
-        with: {version: '25.3', java-version: '25', distribution: graalvm}
-      - name: Clone the exact public commit anonymously
-        run: |
-          git init -q src && cd src
-          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.graal.git 6b8a1b1eac0a10aad2b5b96ab420ad211d374365
-          git checkout -q --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = 6b8a1b1eac0a10aad2b5b96ab420ad211d374365
-      - working-directory: src
-        run: |
-          rc=0; mvn -B -ntp -Dmaven.test.failure.ignore=false test > "$RUNNER_TEMP/log" 2>&1 || rc=$?
-          echo "SUITE_EXIT=$rc $(grep -E 'Tests run:.*Failures:' "$RUNNER_TEMP/log" | tail -1)"
-          { grep -E '^\[ERROR\]' "$RUNNER_TEMP/log" || true; } | cut -c1-300 | head -150
-          grep -q 'Tests run:' "$RUNNER_TEMP/log"; exit $rc
-  net:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 150
-    steps:
-      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
-        with: {dotnet-version: '10.0.x'}
-      - name: Clone the exact public commit anonymously
-        run: |
-          git init -q src && cd src
-          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.net.git 8e9b998f80a7947b9996d9dc4b0bd0c92b7251c5
-          git checkout -q --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = 8e9b998f80a7947b9996d9dc4b0bd0c92b7251c5
-      - working-directory: src
-        run: |
-          rc=0; dotnet run --project verification/Ores.Net.Tests -c Release > "$RUNNER_TEMP/log" 2>&1 || rc=$?
-          echo "SUITE_EXIT=$rc $(grep SUITE_LEDGER "$RUNNER_TEMP/log")"; tail -25 "$RUNNER_TEMP/log" | cut -c1-300
-          grep -q SUITE_LEDGER "$RUNNER_TEMP/log"; exit $rc
-  rust:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 100
     steps:
       - name: Clone the exact public commit anonymously
         run: |
           git init -q src && cd src
-          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.rs.git 6a6a39a1d3968912534c1633dbeecd9cda70d900
+          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.cranelift.git 6651f7cb3508c52466de5c690475f4489cb834ae
           git checkout -q --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = 6a6a39a1d3968912534c1633dbeecd9cda70d900
-      - working-directory: src
-        run: |
-          rc=0; cargo test --locked --no-fail-fast  > "$RUNNER_TEMP/log" 2>&1 || rc=$?
-          ok=$(grep -cE '^test result: ok' "$RUNNER_TEMP/log" || true); echo "SUITE_EXIT=$rc OK_GROUPS=$ok"
-          { grep -E '^test .* FAILED|^error|could not compile|panicked at' "$RUNNER_TEMP/log" || true; } | sort | uniq -c | head -80
-          { grep -A12 -E '^---- .* stdout ----' "$RUNNER_TEMP/log" || true; } | cut -c1-300 | head -300
-          test "$ok" -gt 0; exit $rc
-  cranelift:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 150
-    steps:
-      - name: Clone the exact public commit anonymously
-        run: |
-          git init -q src && cd src
-          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.cranelift.git 685ed63e8128fa489d03990f4af7d95bfe294a28
-          git checkout -q --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = 685ed63e8128fa489d03990f4af7d95bfe294a28
+          test "$(git rev-parse HEAD)" = 6651f7cb3508c52466de5c690475f4489cb834ae
       - working-directory: src
         run: |
           rc=0; cargo test --locked --no-fail-fast --all-targets > "$RUNNER_TEMP/log" 2>&1 || rc=$?
           ok=$(grep -cE '^test result: ok' "$RUNNER_TEMP/log" || true); echo "SUITE_EXIT=$rc OK_GROUPS=$ok"
-          { grep -E '^test .* FAILED|^error|could not compile|panicked at' "$RUNNER_TEMP/log" || true; } | sort | uniq -c | head -80
-          { grep -A12 -E '^---- .* stdout ----' "$RUNNER_TEMP/log" || true; } | cut -c1-300 | head -300
+          { grep -E '^test .* FAILED|^error|could not compile|panicked at' "$RUNNER_TEMP/log" || true; } | sort | uniq -c | head -60
           test "$ok" -gt 0; exit $rc
+  forge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Clone the exact public commit anonymously
+        run: |
+          git init -q src && cd src
+          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.forge.git 170bed028ffca80834da7b49b9d690692395590f
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = 170bed028ffca80834da7b49b9d690692395590f
+      - working-directory: src
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release > /dev/null
+          cmake --build build --parallel 4 2>&1 | tail -3
+          FORGE_SCALAR="$PWD/build/forge_scalar" node tests/durable_counter_native.mjs; echo DURABLE_EXIT=0
+          rc=0; ctest --test-dir build --timeout 240 --parallel 4 > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+          echo "SUITE_EXIT=$rc"; sed -n '/tests passed/,$p' "$RUNNER_TEMP/log" | head -60
+          grep -q 'tests passed' "$RUNNER_TEMP/log"; exit $rc
+  graal-durable:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
+        with: {version: '25.3', java-version: '25', distribution: graalvm}
+      - name: Clone the exact public commit anonymously
+        run: |
+          git init -q src && cd src
+          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.graal.git c971731b19dfe255d6136c423a5289841797d53f
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = c971731b19dfe255d6136c423a5289841797d53f
+      - working-directory: src
+        run: |
+          mvn -B -ntp -q -DskipTests package
+          mvn -B -ntp -q dependency:build-classpath -Dmdep.outputFile=target/cp.txt
+          export ATTO_JAVA_CP="target/classes:$(cat target/cp.txt)" ATTO_TEST_NATIVE_IMAGE=1
+          node tests/durable_counter_jvm_native.mjs; echo DURABLE_EXIT=0
+          python3 -m unittest tests/test_static_actor_aot.py tests/test_static_actor_aot_hardening.py 2>&1 | tail -4
+  graal-suite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
+        with: {version: '25.3', java-version: '25', distribution: graalvm}
+      - name: Clone the exact public commit anonymously
+        run: |
+          git init -q src && cd src
+          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.graal.git c971731b19dfe255d6136c423a5289841797d53f
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = c971731b19dfe255d6136c423a5289841797d53f
+      - working-directory: src
+        run: |
+          rc=0; mvn -B -ntp -Dmaven.test.failure.ignore=false test > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+          echo "SUITE_EXIT=$rc $(grep -E 'Tests run:.*Failures:' "$RUNNER_TEMP/log" | tail -1)"
+          { grep -E '^\[ERROR\]' "$RUNNER_TEMP/log" || true; } | cut -c1-300 | head -100
+          grep -q 'Tests run:' "$RUNNER_TEMP/log"; exit $rc
+  js-main:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: {node-version: 24}
+      - name: Clone the exact public commit anonymously
+        run: |
+          git init -q src && cd src
+          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.js.git d3eb8e627fa2966f14fd0265c01cc08500c72762
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = d3eb8e627fa2966f14fd0265c01cc08500c72762
+      - working-directory: src
+        run: |
+          if [ -f package-lock.json ]; then npm ci --ignore-scripts > /dev/null 2>&1; fi
+          rc=0; node --test --test-reporter=tap --test-timeout=240000 tests/*.test.mjs > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+          echo "SUITE_EXIT=$rc"; grep -E '^# (tests|pass|fail|cancelled|skipped) ' "$RUNNER_TEMP/log"
+          { grep -E '^ *not ok' "$RUNNER_TEMP/log" || true; } | sed 's/not ok [0-9]*/NOTOK/' | sort | uniq | cut -c1-220 | head -200
+          grep -qE '^# pass [1-9]' "$RUNNER_TEMP/log"; exit $rc
+  js-change:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: {node-version: 24}
+      - name: Clone the exact public commit anonymously
+        run: |
+          git init -q src && cd src
+          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.js.git 569460ccda4eb8231a04f77c6f17eb8030625668
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = 569460ccda4eb8231a04f77c6f17eb8030625668
+      - working-directory: src
+        run: |
+          if [ -f package-lock.json ]; then npm ci --ignore-scripts > /dev/null 2>&1; fi
+          rc=0; node --test --test-reporter=tap --test-timeout=240000 tests/*.test.mjs > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+          echo "SUITE_EXIT=$rc"; grep -E '^# (tests|pass|fail|cancelled|skipped) ' "$RUNNER_TEMP/log"
+          { grep -E '^ *not ok' "$RUNNER_TEMP/log" || true; } | sed 's/not ok [0-9]*/NOTOK/' | sort | uniq | cut -c1-220 | head -200
+          grep -qE '^# pass [1-9]' "$RUNNER_TEMP/log"; exit $rc
