@@ -1,10 +1,112 @@
-name: probe
-on: [push, workflow_dispatch]
-permissions:
-  contents: read
+name: compiler mains after the handle_state merges
+on: [push]
+permissions: {contents: read}
 jobs:
-  probe:
+  llvm:
     runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: {shard: [1, 2, 3, 4, 5, 6, 7, 8]}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - run: echo "PROBE_OK runner=$(uname -a)"; git rev-parse HEAD
+      - name: Clone the exact public commit anonymously
+        run: |
+          git init -q src && cd src
+          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.llvm.git b6d41fa3d215bebafabd815fd1bad185c62dd205
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = b6d41fa3d215bebafabd815fd1bad185c62dd205
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq build-essential cmake clang llvm-dev python3 ninja-build
+      - run: cmake -G Ninja -S src -B src/build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+      - run: cmake --build src/build --parallel 4 -- -k 0
+      - run: |
+          rc=0; ctest --test-dir src/build --timeout 240 --parallel 3 -I ${{ matrix.shard }},,8 --output-on-failure > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+          echo "SUITE_EXIT=$rc"; sed -n '/tests passed/,$p' "$RUNNER_TEMP/log"
+          { grep -B2 -A25 -E '\*\*\*(Failed|Timeout|Exception|Not Run)' "$RUNNER_TEMP/log" || true; } | tail -n 600 | cut -c1-300
+          grep -q 'tests passed' "$RUNNER_TEMP/log"; exit $rc
+  java:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
+        with: {version: '25.3', java-version: '25', distribution: graalvm}
+      - name: Clone the exact public commit anonymously
+        run: |
+          git init -q src && cd src
+          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git 5ab31b7c01a61698ff23e385e7429111befecb11
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = 5ab31b7c01a61698ff23e385e7429111befecb11
+      - working-directory: src
+        run: |
+          rc=0; mvn -B -ntp -Dmaven.test.failure.ignore=false test > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+          echo "SUITE_EXIT=$rc $(grep -E 'Tests run:.*Failures:' "$RUNNER_TEMP/log" | tail -1)"
+          { grep -E '^\[ERROR\]' "$RUNNER_TEMP/log" || true; } | cut -c1-300 | head -150
+          grep -q 'Tests run:' "$RUNNER_TEMP/log"; exit $rc
+  graal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
+        with: {version: '25.3', java-version: '25', distribution: graalvm}
+      - name: Clone the exact public commit anonymously
+        run: |
+          git init -q src && cd src
+          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.graal.git 6b8a1b1eac0a10aad2b5b96ab420ad211d374365
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = 6b8a1b1eac0a10aad2b5b96ab420ad211d374365
+      - working-directory: src
+        run: |
+          rc=0; mvn -B -ntp -Dmaven.test.failure.ignore=false test > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+          echo "SUITE_EXIT=$rc $(grep -E 'Tests run:.*Failures:' "$RUNNER_TEMP/log" | tail -1)"
+          { grep -E '^\[ERROR\]' "$RUNNER_TEMP/log" || true; } | cut -c1-300 | head -150
+          grep -q 'Tests run:' "$RUNNER_TEMP/log"; exit $rc
+  net:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with: {dotnet-version: '10.0.x'}
+      - name: Clone the exact public commit anonymously
+        run: |
+          git init -q src && cd src
+          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.net.git 8e9b998f80a7947b9996d9dc4b0bd0c92b7251c5
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = 8e9b998f80a7947b9996d9dc4b0bd0c92b7251c5
+      - working-directory: src
+        run: |
+          rc=0; dotnet run --project verification/Ores.Net.Tests -c Release > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+          echo "SUITE_EXIT=$rc $(grep SUITE_LEDGER "$RUNNER_TEMP/log")"; tail -25 "$RUNNER_TEMP/log" | cut -c1-300
+          grep -q SUITE_LEDGER "$RUNNER_TEMP/log"; exit $rc
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - name: Clone the exact public commit anonymously
+        run: |
+          git init -q src && cd src
+          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.rs.git 6a6a39a1d3968912534c1633dbeecd9cda70d900
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = 6a6a39a1d3968912534c1633dbeecd9cda70d900
+      - working-directory: src
+        run: |
+          rc=0; cargo test --locked --no-fail-fast  > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+          ok=$(grep -cE '^test result: ok' "$RUNNER_TEMP/log" || true); echo "SUITE_EXIT=$rc OK_GROUPS=$ok"
+          { grep -E '^test .* FAILED|^error|could not compile|panicked at' "$RUNNER_TEMP/log" || true; } | sort | uniq -c | head -80
+          { grep -A12 -E '^---- .* stdout ----' "$RUNNER_TEMP/log" || true; } | cut -c1-300 | head -300
+          test "$ok" -gt 0; exit $rc
+  cranelift:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - name: Clone the exact public commit anonymously
+        run: |
+          git init -q src && cd src
+          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.cranelift.git 685ed63e8128fa489d03990f4af7d95bfe294a28
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = 685ed63e8128fa489d03990f4af7d95bfe294a28
+      - working-directory: src
+        run: |
+          rc=0; cargo test --locked --no-fail-fast --all-targets > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+          ok=$(grep -cE '^test result: ok' "$RUNNER_TEMP/log" || true); echo "SUITE_EXIT=$rc OK_GROUPS=$ok"
+          { grep -E '^test .* FAILED|^error|could not compile|panicked at' "$RUNNER_TEMP/log" || true; } | sort | uniq -c | head -80
+          { grep -A12 -E '^---- .* stdout ----' "$RUNNER_TEMP/log" || true; } | cut -c1-300 | head -300
+          test "$ok" -gt 0; exit $rc
