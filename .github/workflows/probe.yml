@@ -1,209 +1,199 @@
-name: Restricted durable Counter compiled guest parity
+name: shared programs every compiler must refuse
+'on':
+- push
 permissions:
   contents: read
 jobs:
-  rust-wasm-js:
+  rs:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
-    - name: Clone the exact public commit anonymously
-      run: 'git init -q . && git fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git a05decb4fde538b08a6797cdff9e48d4ea8f4837
+    - name: Clone exact public commits anonymously
+      run: 'git init -q src && git -C src fetch -q --depth 1 https://github.com/atto-lang/atto-source.rs.git dd773b3d892c002d4b7a2787cea611d76920f58e && git -C src checkout -q --detach FETCH_HEAD
 
-        git checkout -q --detach FETCH_HEAD
+        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git f9d18ce645f389828b84afe223098ed4b836d847 && git -C conf checkout -q --detach FETCH_HEAD
 
         '
-    - name: Verify source fixture tree and fetch exact public compilers
-      env:
-        EXPECTED: a05decb4fde538b08a6797cdff9e48d4ea8f4837
-      run: "set -euo pipefail\ntest \"$(git rev-parse HEAD)\" = \"$EXPECTED\"\ntest -z \"$(git status --porcelain)\"\necho \"CONFORMANCE_TREE=$(git rev-parse HEAD^{tree})\"\nfetch_compiler() {\n  local backend=\"$1\" sha=\"$2\" tree=\"$3\" dir=\"$RUNNER_TEMP/atto-$1\"\n  mkdir \"$dir\"\n  git -C \"$dir\" init\n  GIT_TERMINAL_PROMPT=0 git -C \"$dir\" -c credential.helper= fetch --depth=1 \"https://github.com/atto-lang/atto-source.$backend.git\" \"$sha\"\n  git -C \"$dir\" checkout --detach FETCH_HEAD\n  git -C \"$dir\" fsck --full\n  test \"$(git -C \"$dir\" rev-parse HEAD)\" = \"$sha\"\n  test \"$(git -C \"$dir\" rev-parse HEAD^{tree})\" = \"$tree\"\n  test -z \"$(git -C \"$dir\" status --porcelain)\"\n}\nfetch_compiler rs 4fc28aa1099ed50abb968af2c0b3e5e90091f9ed 28351f5c51f9c2de6b162a1644fb238c1f0b7904\nfetch_compiler js 7c5227f8f6d9b8824ed4af727509b249ffc772b0 3482a47ad6404d30f1376083439b922704cc86bd\n"
-    - name: Build compiler and execute both generated guests
+    - working-directory: src
       run: 'set -euo pipefail
 
-        rustup toolchain install 1.85.1 --profile minimal
-
-        (cd "$RUNNER_TEMP/atto-rs" && cargo +1.85.1 build --locked --release --bin attoc)
-
-        node tests/durable-counter-compiler-parity.mjs "$RUNNER_TEMP/atto-rs/target/release/attoc" "$RUNNER_TEMP/atto-js/src/transpile-worker.mjs"
+        cargo build --release --locked --bin attoc 2>&1 | tail -2
 
         '
-  native-replay:
+    - run: 'set -euo pipefail
+
+        node conf/bin/must-refuse-v1.mjs rs "src/target/release/attoc" --observe | sed "s/^/OBS /"
+
+        '
+  js:
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-        - backend: forge
-          sha: 77bc44bdf8823aac5880d65aa3980351a463be89
-        - backend: cranelift
-          sha: c0e2ad9649093d51755e94bff2b80d32eb0cdb9c
-        - backend: llvm
-          sha: eb6a87ba38d3586cd1331ca6ea54a3f2a403b2f9
-        - backend: net
-          sha: 12bfb95c199df6d530700ae5dd8477cafec4f4ae
-        - backend: java
-          sha: bc1b484f9a78e24ae3b6ed9e6fe9f1ac334f852a
+    timeout-minutes: 45
     steps:
-    - name: Clone the exact public commit anonymously
-      run: 'git init -q . && git fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git a05decb4fde538b08a6797cdff9e48d4ea8f4837
+    - name: Clone exact public commits anonymously
+      run: 'git init -q src && git -C src fetch -q --depth 1 https://github.com/atto-lang/atto-source.js.git 5afc1c0ee462611f255eaf3fecdde724ea7d59b9 && git -C src checkout -q --detach FETCH_HEAD
 
-        git checkout -q --detach FETCH_HEAD
+        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git f9d18ce645f389828b84afe223098ed4b836d847 && git -C conf checkout -q --detach FETCH_HEAD
 
         '
-    - name: Verify conformance head and immutable public compiler input
-      env:
-        EXPECTED: a05decb4fde538b08a6797cdff9e48d4ea8f4837
-        BACKEND: ${{ matrix.backend }}
-        SOURCE_SHA: ${{ matrix.sha }}
+    - working-directory: src
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD)" = "$EXPECTED"
-
-        test -z "$(git status --porcelain)"
-
-        echo "CONFORMANCE_TREE=$(git rev-parse HEAD^{tree})"
-
-        dir="$RUNNER_TEMP/atto-native"
-
-        mkdir "$dir"
-
-        git -C "$dir" init
-
-        GIT_TERMINAL_PROMPT=0 git -C "$dir" -c credential.helper= fetch --depth=1 "https://github.com/atto-lang/atto-source.$BACKEND.git" "$SOURCE_SHA"
-
-        git -C "$dir" checkout --detach FETCH_HEAD
-
-        git -C "$dir" fsck --full
-
-        test "$(git -C "$dir" rev-parse HEAD)" = "$SOURCE_SHA"
-
-        test -z "$(git -C "$dir" status --porcelain)"
-
-        echo "BACKEND=$BACKEND COMMIT=$SOURCE_SHA TREE=$(git -C "$dir" rev-parse HEAD^{tree})"
+        true
 
         '
-    - name: Build Forge and execute native replay
-      if: matrix.backend == 'forge'
+    - run: 'set -euo pipefail
+
+        node conf/bin/must-refuse-v1.mjs js "src" --observe | sed "s/^/OBS /"
+
+        '
+  llvm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+    - name: Clone exact public commits anonymously
+      run: 'git init -q src && git -C src fetch -q --depth 1 https://github.com/atto-lang/atto-source.llvm.git ba379e69fedf9edc76ab0723ace195fbada24f00 && git -C src checkout -q --detach FETCH_HEAD
+
+        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git f9d18ce645f389828b84afe223098ed4b836d847 && git -C conf checkout -q --detach FETCH_HEAD
+
+        '
+    - working-directory: src
       run: 'set -euo pipefail
 
-        dir="$RUNNER_TEMP/atto-native"
+        sudo apt-get update -qq && sudo apt-get install -y -qq clang lld llvm-dev cmake ninja-build >/dev/null
 
-        cmake -S "$dir" -B "$dir/build" -DCMAKE_BUILD_TYPE=Release
+        cmake -G Ninja -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DLLVM_DIR="$(llvm-config --cmakedir)" >/dev/null
 
-        cmake --build "$dir/build" --target forge_scalar --parallel 2
-
-        (cd "$dir" && FORGE_SCALAR="$dir/build/forge_scalar" node tests/durable_counter_native.mjs)
-
-        node tests/durable-counter-native-replay.mjs forge "$dir/build/forge_scalar"
+        cmake --build build --target oreslang-llvmc --parallel 4 2>&1 | tail -2
 
         '
-    - name: Build Cranelift and execute native replay
-      if: matrix.backend == 'cranelift'
+    - run: 'set -euo pipefail
+
+        node conf/bin/must-refuse-v1.mjs llvm "src/build/oreslang-llvmc" --observe | sed "s/^/OBS /"
+
+        '
+  cranelift:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+    - name: Clone exact public commits anonymously
+      run: 'git init -q src && git -C src fetch -q --depth 1 https://github.com/atto-lang/atto-source.cranelift.git 4eb9ab88d63519d9114af9cd4ea0da5ecd2c8f7e && git -C src checkout -q --detach FETCH_HEAD
+
+        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git f9d18ce645f389828b84afe223098ed4b836d847 && git -C conf checkout -q --detach FETCH_HEAD
+
+        '
+    - working-directory: src
       run: 'set -euo pipefail
 
-        dir="$RUNNER_TEMP/atto-native"
-
-        (cd "$dir" && cargo build --locked)
-
-        (cd "$dir" && ATTO_CRANELIFT_COMPILER="$dir/target/debug/orescranelift" node tests/durable_counter_object.mjs)
-
-        node tests/durable-counter-native-replay.mjs cranelift "$dir/target/debug/orescranelift"
+        cargo build --locked 2>&1 | tail -2
 
         '
-    - name: Build LLVM and execute native replay
-      if: matrix.backend == 'llvm'
-      run: 'set -euo pipefail
+    - run: 'set -euo pipefail
 
-        dir="$RUNNER_TEMP/atto-native"
-
-        sudo apt-get update -qq
-
-        sudo apt-get install -y clang lld llvm-dev cmake ninja-build
-
-        cmake -G Ninja -S "$dir" -B "$dir/build" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DLLVM_DIR="$(llvm-config --cmakedir)"
-
-        cmake --build "$dir/build" --target oreslang-llvmc --parallel 2
-
-        (cd "$dir" && ATTO_LLVM_COMPILER="$dir/build/oreslang-llvmc" node tests/durable_counter_llvm_native.mjs)
-
-        node tests/durable-counter-native-replay.mjs llvm "$dir/build/oreslang-llvmc"
-
-        node tests/durable-counter-native-replay.mjs llvm-wasm "$dir/build/oreslang-llvmc"
+        node conf/bin/must-refuse-v1.mjs cranelift "src/target/debug/orescranelift" --observe | sed "s/^/OBS /"
 
         '
+  net:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
     - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
-      if: matrix.backend == 'net'
       with:
         dotnet-version: 10.0.x
-    - name: Build .NET NativeAOT compiler and execute native replay
-      if: matrix.backend == 'net'
-      run: 'set -euo pipefail
+    - name: Clone exact public commits anonymously
+      run: 'git init -q src && git -C src fetch -q --depth 1 https://github.com/atto-lang/atto-source.net.git 3b0636b30a8eb2d276e4189c7da8b597efb0bc43 && git -C src checkout -q --detach FETCH_HEAD
 
-        dir="$RUNNER_TEMP/atto-native"
-
-        sudo apt-get update -qq
-
-        sudo apt-get install -y clang zlib1g-dev binutils
-
-        (cd "$dir" && dotnet publish compiler/Ores.Net.Compiler/Ores.Net.Compiler.csproj -c Release -r linux-x64 -o "$RUNNER_TEMP/atto-net-compiler" -warnaserror)
-
-        (cd "$dir" && bash verification/assert-linux-native-release.sh "$RUNNER_TEMP/atto-net-compiler/oresnet")
-
-        (cd "$dir" && ATTO_NET_COMPILER="$RUNNER_TEMP/atto-net-compiler/oresnet" node verification/durable_counter_nativeaot.mjs)
-
-        node tests/durable-counter-native-replay.mjs net "$RUNNER_TEMP/atto-net-compiler/oresnet"
+        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git f9d18ce645f389828b84afe223098ed4b836d847 && git -C conf checkout -q --detach FETCH_HEAD
 
         '
+    - working-directory: src
+      run: 'set -euo pipefail
+
+        sudo apt-get update -qq && sudo apt-get install -y -qq clang zlib1g-dev >/dev/null
+
+        dotnet publish compiler/Ores.Net.Compiler/Ores.Net.Compiler.csproj -c Release -r linux-x64 -o out 2>&1 | tail -2
+
+        '
+    - run: 'set -euo pipefail
+
+        node conf/bin/must-refuse-v1.mjs net "src/out/oresnet" --observe | sed "s/^/OBS /"
+
+        '
+  java:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
     - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
-      if: matrix.backend == 'java'
       with:
         version: '25.3'
         java-version: '25'
         distribution: graalvm
-    - name: Build Java compiler candidate and execute JVM and Native Image replay
-      if: matrix.backend == 'java'
-      run: "set -euo pipefail\ndir=\"$RUNNER_TEMP/atto-native\"\n(\n  cd \"$dir\"\n  mvn -B -ntp -DskipTests package\n  mvn -B -ntp -q dependency:build-classpath -Dmdep.outputFile=target/conformance-classpath.txt\n)\ncp=\"$dir/target/classes:$(cat \"$dir/target/conformance-classpath.txt\")\"\n(cd \"$dir\" && ATTO_JAVA_CP=\"$cp\" ATTO_TEST_NATIVE_IMAGE=1 node tests/durable_counter_jvm_native.mjs)\nnode tests/durable-counter-native-replay.mjs java \"$cp\"\n"
-  hdl-target-denial:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-    - name: Clone the exact public commit anonymously
-      run: 'git init -q . && git fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git a05decb4fde538b08a6797cdff9e48d4ea8f4837
+    - name: Clone exact public commits anonymously
+      run: 'git init -q src && git -C src fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git 932f52ffaad6f80c1b2c9580ac6cce70785e0da4 && git -C src checkout -q --detach FETCH_HEAD
 
-        git checkout -q --detach FETCH_HEAD
+        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git f9d18ce645f389828b84afe223098ed4b836d847 && git -C conf checkout -q --detach FETCH_HEAD
 
         '
-    - name: Verify exact public HDL source and test target-specific denial
-      env:
-        EXPECTED: a05decb4fde538b08a6797cdff9e48d4ea8f4837
+    - working-directory: src
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD)" = "$EXPECTED"
+        mvn -B -ntp -q -DskipTests package
 
-        test -z "$(git status --porcelain)"
-
-        dir="$RUNNER_TEMP/atto-hdl"
-
-        git init "$dir"
-
-        GIT_TERMINAL_PROMPT=0 git -C "$dir" -c credential.helper= fetch --depth=1 https://github.com/atto-lang/atto-source.hdl.git d52bdc72aeb6c1972af856665b95165c1e7aaebb
-
-        git -C "$dir" checkout --detach FETCH_HEAD
-
-        git -C "$dir" fsck --full
-
-        test "$(git -C "$dir" rev-parse HEAD)" = d52bdc72aeb6c1972af856665b95165c1e7aaebb
-
-        test "$(git -C "$dir" hash-object src/compiler.mjs)" = 7c10d5219dd0dd01650d70e076caf0244958603e
-
-        test "$(git -C "$dir" hash-object src/closed_quantity.mjs)" = e2e60448dc9674b0459910565041132d6f904659
-
-        test -z "$(git -C "$dir" status --porcelain)"
-
-        (cd "$dir" && node --test tests/durable-actor-admission.test.mjs)
-
-        node tests/durable-counter-hdl-admission.mjs "$dir/src/compiler.mjs"
+        mvn -B -ntp -q dependency:build-classpath -Dmdep.outputFile=target/cp.txt
 
         '
-'on':
-- push
+    - run: 'set -euo pipefail
+
+        node conf/bin/must-refuse-v1.mjs java "$PWD/src/target/classes:$(cat src/target/cp.txt)" --observe | sed "s/^/OBS /"
+
+        '
+  forge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+    - name: Clone exact public commits anonymously
+      run: 'git init -q src && git -C src fetch -q --depth 1 https://github.com/atto-lang/atto-source.forge.git 77bc44bdf8823aac5880d65aa3980351a463be89 && git -C src checkout -q --detach FETCH_HEAD
+
+        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git f9d18ce645f389828b84afe223098ed4b836d847 && git -C conf checkout -q --detach FETCH_HEAD
+
+        '
+    - working-directory: src
+      run: 'set -euo pipefail
+
+        cmake -S . -B build -DCMAKE_BUILD_TYPE=Release >/dev/null
+
+        cmake --build build --target forge_scalar --parallel 4 2>&1 | tail -2
+
+        '
+    - run: 'set -euo pipefail
+
+        node conf/bin/must-refuse-v1.mjs forge "src/build/forge_scalar" --observe | sed "s/^/OBS /"
+
+        '
+  graal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+    - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
+      with:
+        version: '25.3'
+        java-version: '25'
+        distribution: graalvm
+    - name: Clone exact public commits anonymously
+      run: 'git init -q src && git -C src fetch -q --depth 1 https://github.com/atto-lang/atto-source.graal.git 273d63ed8293b08d549f561f824b15505b351de2 && git -C src checkout -q --detach FETCH_HEAD
+
+        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git f9d18ce645f389828b84afe223098ed4b836d847 && git -C conf checkout -q --detach FETCH_HEAD
+
+        '
+    - working-directory: src
+      run: 'set -euo pipefail
+
+        mvn -B -ntp -q -DskipTests package
+
+        mvn -B -ntp -q dependency:build-classpath -Dmdep.outputFile=target/cp.txt
+
+        '
+    - run: 'set -euo pipefail
+
+        node conf/bin/must-refuse-v1.mjs graal "$PWD/src/target/classes:$(cat src/target/cp.txt)" --observe | sed "s/^/OBS /"
+
+        '
