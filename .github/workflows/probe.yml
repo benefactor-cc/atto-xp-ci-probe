@@ -15,7 +15,7 @@ jobs:
       - run: |
           SHA=${{ matrix.side == 'new' && '75ce240baed9243b2a957c7a965eec4171601e6a' || '33d75d21f86b71065513c80b870c6c62c7d5b317' }}
           git clone -q https://github.com/atto-lang/atto-platform-conformance.git conf && cd conf && git checkout -q --detach $SHA
-          node --test --test-reporter=tap tests/design-pattern-historical-ledger.test.mjs tests/platform-portable-core-integrity.test.mjs > ../a 2>&1 || true
+          export GITHUB_REPOSITORY=atto-lang/atto-platform-conformance; node --test --test-reporter=tap tests/design-pattern-historical-ledger.test.mjs tests/platform-portable-core-integrity.test.mjs > ../a 2>&1 || true
           grep -E "^ *not ok|^# (pass|fail)|error:|actual:|expected:" ../a | sed 's/^/PROBE alone /'
           npm test > ../t 2>&1 || true
           grep -E '^(# |ℹ )(tests|pass|fail)' ../t | sed 's/^/PROBE all /'
