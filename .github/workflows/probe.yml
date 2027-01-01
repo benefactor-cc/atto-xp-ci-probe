@@ -2,7 +2,7 @@ name: handle_state in JavaScript ordinary actors
 permissions:
   contents: read
 jobs:
-  js-ordinary:
+  js-inline-task:
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     steps:
@@ -12,11 +12,11 @@ jobs:
     - name: Clone the exact public commit anonymously
       run: 'git init -q src && cd src
 
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.js.git 73a5ccd6ed5d7e5d9abc287b746f6bd907a9587c
+        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.js.git 9980dc2762dda44743a866612c663b80a41e1c6b
 
         git checkout -q --detach FETCH_HEAD
 
-        test "$(git rev-parse HEAD)" = 73a5ccd6ed5d7e5d9abc287b746f6bd907a9587c
+        test "$(git rev-parse HEAD)" = 9980dc2762dda44743a866612c663b80a41e1c6b
 
         '
     - working-directory: src
