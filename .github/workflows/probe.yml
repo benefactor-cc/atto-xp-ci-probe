@@ -1,23 +1,39 @@
-name: java solver tests with z3 installed
-on: [push]
-permissions: {contents: read}
+name: handle_state in JavaScript ordinary actors
+permissions:
+  contents: read
 jobs:
-  java-z3:
+  js-ordinary:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 100
     steps:
-      - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
-        with: {version: '25.3', java-version: '25', distribution: graalvm}
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq z3 && z3 --version
-      - name: Clone the exact public commit anonymously
-        run: |
-          git init -q src && cd src
-          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git 5ab31b7c01a61698ff23e385e7429111befecb11
-          git checkout -q --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = 5ab31b7c01a61698ff23e385e7429111befecb11
-      - working-directory: src
-        run: |
-          rc=0; mvn -B -ntp -Dtest=TypedScalarSmtTest test > "$RUNNER_TEMP/log" 2>&1 || rc=$?
-          echo "SUITE_EXIT=$rc $(grep -E 'Tests run:.*Failures:' "$RUNNER_TEMP/log" | tail -1)"
-          { grep -E '^\[ERROR\]' "$RUNNER_TEMP/log" || true; } | cut -c1-300 | head -40
-          grep -q 'Tests run:' "$RUNNER_TEMP/log"; exit $rc
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 24
+    - name: Clone the exact public commit anonymously
+      run: 'git init -q src && cd src
+
+        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.js.git 73a5ccd6ed5d7e5d9abc287b746f6bd907a9587c
+
+        git checkout -q --detach FETCH_HEAD
+
+        test "$(git rev-parse HEAD)" = 73a5ccd6ed5d7e5d9abc287b746f6bd907a9587c
+
+        '
+    - working-directory: src
+      run: 'if [ -f package-lock.json ]; then npm ci --ignore-scripts > /dev/null
+        2>&1; fi
+
+        rc=0; node --test --test-reporter=tap --test-timeout=240000 tests/*.test.mjs
+        > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+
+        echo "SUITE_EXIT=$rc"; grep -E ''^# (tests|pass|fail|cancelled|skipped) ''
+        "$RUNNER_TEMP/log"
+
+        { grep -E ''^ *not ok'' "$RUNNER_TEMP/log" || true; } | sed ''s/not ok [0-9]*/NOTOK/''
+        | sort | uniq | cut -c1-220 | head -200
+
+        grep -qE ''^# pass [1-9]'' "$RUNNER_TEMP/log"; exit $rc
+
+        '
+'on':
+- push
