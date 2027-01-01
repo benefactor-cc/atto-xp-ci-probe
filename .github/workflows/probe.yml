@@ -1,10 +1,30 @@
-name: probe
-on: [push, workflow_dispatch]
-permissions:
-  contents: read
+name: atto-source.rs 2471 final
+on: [push]
+permissions: {contents: read}
 jobs:
-  probe:
+  suite:
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - run: echo "PROBE_OK runner=$(uname -a)"; git rev-parse HEAD
+      - run: git init -q src && cd src && git fetch -q --depth 1 https://github.com/atto-lang/atto-source.rs.git e41e3cc370967951c45e45de336a4289e66e348d && git checkout -q --detach FETCH_HEAD && test "$(git rev-parse HEAD)" = e41e3cc370967951c45e45de336a4289e66e348d
+      - working-directory: src
+        shell: bash
+        run: |
+          rc=0; cargo test --locked --no-fail-fast > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+          grep -cE '^test result: ok' "$RUNNER_TEMP/log" || true
+          grep -E '^test .* FAILED|^error|could not compile' "$RUNNER_TEMP/log" | sort | head -80
+          exit $rc
+  wasm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - run: git init -q src && cd src && git fetch -q --depth 1 https://github.com/atto-lang/atto-source.rs.git e41e3cc370967951c45e45de336a4289e66e348d && git checkout -q --detach FETCH_HEAD && test "$(git rev-parse HEAD)" = e41e3cc370967951c45e45de336a4289e66e348d
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: {node-version: '24'}
+      - working-directory: src
+        shell: bash
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo build --locked --release --lib --target wasm32-unknown-unknown 2>&1 | tail -3
+          ls -l target/wasm32-unknown-unknown/release/*.wasm
+          node tests/conformance.mjs 2>&1 | tail -25
