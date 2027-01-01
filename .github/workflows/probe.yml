@@ -7,14 +7,14 @@ jobs:
     timeout-minutes: 25
     steps:
     - name: Clone the exact public commit anonymously
-      run: 'git init -q . && git fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git 070a192f6e1fb650b5d69d6acd91290604a32020
+      run: 'git init -q . && git fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git a05decb4fde538b08a6797cdff9e48d4ea8f4837
 
         git checkout -q --detach FETCH_HEAD
 
         '
     - name: Verify source fixture tree and fetch exact public compilers
       env:
-        EXPECTED: 070a192f6e1fb650b5d69d6acd91290604a32020
+        EXPECTED: a05decb4fde538b08a6797cdff9e48d4ea8f4837
       run: "set -euo pipefail\ntest \"$(git rev-parse HEAD)\" = \"$EXPECTED\"\ntest -z \"$(git status --porcelain)\"\necho \"CONFORMANCE_TREE=$(git rev-parse HEAD^{tree})\"\nfetch_compiler() {\n  local backend=\"$1\" sha=\"$2\" tree=\"$3\" dir=\"$RUNNER_TEMP/atto-$1\"\n  mkdir \"$dir\"\n  git -C \"$dir\" init\n  GIT_TERMINAL_PROMPT=0 git -C \"$dir\" -c credential.helper= fetch --depth=1 \"https://github.com/atto-lang/atto-source.$backend.git\" \"$sha\"\n  git -C \"$dir\" checkout --detach FETCH_HEAD\n  git -C \"$dir\" fsck --full\n  test \"$(git -C \"$dir\" rev-parse HEAD)\" = \"$sha\"\n  test \"$(git -C \"$dir\" rev-parse HEAD^{tree})\" = \"$tree\"\n  test -z \"$(git -C \"$dir\" status --porcelain)\"\n}\nfetch_compiler rs 4fc28aa1099ed50abb968af2c0b3e5e90091f9ed 28351f5c51f9c2de6b162a1644fb238c1f0b7904\nfetch_compiler js 7c5227f8f6d9b8824ed4af727509b249ffc772b0 3482a47ad6404d30f1376083439b922704cc86bd\n"
     - name: Build compiler and execute both generated guests
       run: 'set -euo pipefail
@@ -45,14 +45,14 @@ jobs:
           sha: bc1b484f9a78e24ae3b6ed9e6fe9f1ac334f852a
     steps:
     - name: Clone the exact public commit anonymously
-      run: 'git init -q . && git fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git 070a192f6e1fb650b5d69d6acd91290604a32020
+      run: 'git init -q . && git fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git a05decb4fde538b08a6797cdff9e48d4ea8f4837
 
         git checkout -q --detach FETCH_HEAD
 
         '
     - name: Verify conformance head and immutable public compiler input
       env:
-        EXPECTED: 070a192f6e1fb650b5d69d6acd91290604a32020
+        EXPECTED: a05decb4fde538b08a6797cdff9e48d4ea8f4837
         BACKEND: ${{ matrix.backend }}
         SOURCE_SHA: ${{ matrix.sha }}
       run: 'set -euo pipefail
@@ -168,14 +168,14 @@ jobs:
     timeout-minutes: 10
     steps:
     - name: Clone the exact public commit anonymously
-      run: 'git init -q . && git fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git 070a192f6e1fb650b5d69d6acd91290604a32020
+      run: 'git init -q . && git fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git a05decb4fde538b08a6797cdff9e48d4ea8f4837
 
         git checkout -q --detach FETCH_HEAD
 
         '
     - name: Verify exact public HDL source and test target-specific denial
       env:
-        EXPECTED: 070a192f6e1fb650b5d69d6acd91290604a32020
+        EXPECTED: a05decb4fde538b08a6797cdff9e48d4ea8f4837
       run: 'set -euo pipefail
 
         test "$(git rev-parse HEAD)" = "$EXPECTED"
