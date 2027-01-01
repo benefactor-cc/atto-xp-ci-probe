@@ -1,52 +1,60 @@
-name: all five JavaScript pull requests
+name: Cranelift and Graal mains after the merges
 'on':
 - push
 permissions:
   contents: read
 jobs:
-  js-all:
+  cranelift-suite:
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     steps:
-    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-      with:
-        node-version: 24
-    - run: 'git clone -q --filter=blob:none https://github.com/atto-lang/atto-source.js.git src && cd src
+    - name: Clone the exact public commit anonymously
+      run: 'git init -q src && cd src
 
-        git config user.name probe; git config user.email probe@example.invalid
+        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.cranelift.git c0e2ad9649093d51755e94bff2b80d32eb0cdb9c
 
-        git checkout -q --detach 5339043474296eb29c0f9fe1615ce811778ebeb2
+        git checkout -q --detach FETCH_HEAD
 
-        git fetch -q origin 569460ccda4eb8231a04f77c6f17eb8030625668
-
-        git merge -q --no-edit 569460ccda4eb8231a04f77c6f17eb8030625668
-
-        git fetch -q origin 73a5ccd6ed5d7e5d9abc287b746f6bd907a9587c
-
-        git merge -q --no-edit 73a5ccd6ed5d7e5d9abc287b746f6bd907a9587c
-
-        git fetch -q origin 9980dc2762dda44743a866612c663b80a41e1c6b
-
-        git merge -q --no-edit 9980dc2762dda44743a866612c663b80a41e1c6b
-
-        git fetch -q origin 817211c77445d2238aeb4e013ab0a8c1e39bb30b
-
-        git merge -q --no-edit 817211c77445d2238aeb4e013ab0a8c1e39bb30b
-
-        git fetch -q origin 09fc0db0c0a7dee1e779a8869c058ecfff744556
-
-        git merge -q --no-edit 09fc0db0c0a7dee1e779a8869c058ecfff744556
+        test "$(git rev-parse HEAD)" = c0e2ad9649093d51755e94bff2b80d32eb0cdb9c
 
         '
     - working-directory: src
-      run: 'if [ -f package-lock.json ]; then npm ci --ignore-scripts > /dev/null 2>&1; fi
+      run: 'rc=0; cargo test --locked --no-fail-fast --all-targets > "$RUNNER_TEMP/log" 2>&1 || rc=$?
 
-        rc=0; node --test --test-reporter=tap --test-timeout=240000 tests/*.test.mjs > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+        ok=$(grep -cE ''^test result: ok'' "$RUNNER_TEMP/log" || true); echo "SUITE_EXIT=$rc OK_GROUPS=$ok"
 
-        echo "SUITE_EXIT=$rc"; grep -E ''^# (tests|pass|fail|cancelled|skipped) '' "$RUNNER_TEMP/log"
+        { grep -E ''^test .* FAILED|^error|could not compile|panicked at'' "$RUNNER_TEMP/log" || true; } | sort | uniq -c | head -60
 
-        { grep -E ''^ *not ok'' "$RUNNER_TEMP/log" || true; } | sed ''s/not ok [0-9]*/NOTOK/'' | sort | uniq | cut -c1-220 | head -200
+        test "$ok" -gt 0; exit $rc
 
-        grep -qE ''^# pass [1-9]'' "$RUNNER_TEMP/log"; exit $rc
+        '
+  graal-suite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+    - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
+      with:
+        version: '25.3'
+        java-version: '25'
+        distribution: graalvm
+    - run: sudo apt-get update -qq && sudo apt-get install -y -qq z3
+    - name: Clone the exact public commit anonymously
+      run: 'git init -q src && cd src
+
+        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.graal.git c0a7bec49ce2c5754957b58240a9e42df737c871
+
+        git checkout -q --detach FETCH_HEAD
+
+        test "$(git rev-parse HEAD)" = c0a7bec49ce2c5754957b58240a9e42df737c871
+
+        '
+    - working-directory: src
+      run: 'rc=0; mvn -B -ntp -Dmaven.test.failure.ignore=false test > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+
+        echo "SUITE_EXIT=$rc $(grep -E ''Tests run:.*Failures:'' "$RUNNER_TEMP/log" | tail -1)"
+
+        { grep -E ''^\[ERROR\]'' "$RUNNER_TEMP/log" || true; } | cut -c1-300 | head -100
+
+        grep -q ''Tests run:'' "$RUNNER_TEMP/log"; exit $rc
 
         '
