@@ -1,10 +1,131 @@
-name: remaining unknowns
+name: merged result of the handle_state pull requests
 'on':
 - push
 permissions:
   contents: read
 jobs:
-  graal-z3-suite:
+  cranelift-durable:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+    - name: Clone main and merge the exact pull request commits
+      run: 'git clone -q --filter=blob:none https://github.com/atto-lang/atto-source.cranelift.git src && cd src
+
+        git config user.name probe; git config user.email probe@example.invalid
+
+        git checkout -q --detach 43962fd71088bfa123b89421c42ab8cfdadcf1db
+
+        git fetch -q origin 6651f7cb3508c52466de5c690475f4489cb834ae
+
+        git merge -q --no-edit 6651f7cb3508c52466de5c690475f4489cb834ae
+
+        echo TREE $(git rev-parse HEAD^{tree})
+
+        '
+    - working-directory: src
+      run: 'cargo build --locked 2>&1 | tail -3
+
+        ATTO_CRANELIFT_COMPILER="$PWD/target/debug/orescranelift" node tests/durable_counter_object.mjs
+
+        echo DURABLE_EXIT=0
+
+        '
+  cranelift-suite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+    - name: Clone main and merge the exact pull request commits
+      run: 'git clone -q --filter=blob:none https://github.com/atto-lang/atto-source.cranelift.git src && cd src
+
+        git config user.name probe; git config user.email probe@example.invalid
+
+        git checkout -q --detach 43962fd71088bfa123b89421c42ab8cfdadcf1db
+
+        git fetch -q origin 6651f7cb3508c52466de5c690475f4489cb834ae
+
+        git merge -q --no-edit 6651f7cb3508c52466de5c690475f4489cb834ae
+
+        echo TREE $(git rev-parse HEAD^{tree})
+
+        '
+    - working-directory: src
+      run: 'rc=0; cargo test --locked --no-fail-fast --all-targets > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+
+        ok=$(grep -cE ''^test result: ok'' "$RUNNER_TEMP/log" || true); echo "SUITE_EXIT=$rc OK_GROUPS=$ok"
+
+        { grep -E ''^test .* FAILED|^error|could not compile|panicked at'' "$RUNNER_TEMP/log" || true; } | sort | uniq -c | head -60
+
+        test "$ok" -gt 0; exit $rc
+
+        '
+  forge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+    - name: Clone main and merge the exact pull request commits
+      run: 'git clone -q --filter=blob:none https://github.com/atto-lang/atto-source.forge.git src && cd src
+
+        git config user.name probe; git config user.email probe@example.invalid
+
+        git checkout -q --detach d5fdf7f890b52062c7139d1129023f88ef4e5288
+
+        git fetch -q origin 170bed028ffca80834da7b49b9d690692395590f
+
+        git merge -q --no-edit 170bed028ffca80834da7b49b9d690692395590f
+
+        echo TREE $(git rev-parse HEAD^{tree})
+
+        '
+    - working-directory: src
+      run: 'cmake -S . -B build -DCMAKE_BUILD_TYPE=Release > /dev/null
+
+        cmake --build build --parallel 4 2>&1 | tail -3
+
+        FORGE_SCALAR="$PWD/build/forge_scalar" node tests/durable_counter_native.mjs; echo DURABLE_EXIT=0
+
+        rc=0; ctest --test-dir build --timeout 240 --parallel 4 > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+
+        echo "SUITE_EXIT=$rc"; sed -n ''/tests passed/,$p'' "$RUNNER_TEMP/log" | head -60
+
+        grep -q ''tests passed'' "$RUNNER_TEMP/log"; exit $rc
+
+        '
+  graal-durable:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+    - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
+      with:
+        version: '25.3'
+        java-version: '25'
+        distribution: graalvm
+    - name: Clone main and merge the exact pull request commits
+      run: 'git clone -q --filter=blob:none https://github.com/atto-lang/atto-source.graal.git src && cd src
+
+        git config user.name probe; git config user.email probe@example.invalid
+
+        git checkout -q --detach d9074a8f87dc33019e62aec2b842a06069367868
+
+        git fetch -q origin c971731b19dfe255d6136c423a5289841797d53f
+
+        git merge -q --no-edit c971731b19dfe255d6136c423a5289841797d53f
+
+        echo TREE $(git rev-parse HEAD^{tree})
+
+        '
+    - working-directory: src
+      run: 'mvn -B -ntp -q -DskipTests package
+
+        mvn -B -ntp -q dependency:build-classpath -Dmdep.outputFile=target/cp.txt
+
+        export ATTO_JAVA_CP="target/classes:$(cat target/cp.txt)" ATTO_TEST_NATIVE_IMAGE=1
+
+        node tests/durable_counter_jvm_native.mjs; echo DURABLE_EXIT=0
+
+        python3 -m unittest tests/test_static_actor_aot.py tests/test_static_actor_aot_hardening.py 2>&1 | tail -4
+
+        '
+  graal-suite:
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps:
@@ -14,14 +135,18 @@ jobs:
         java-version: '25'
         distribution: graalvm
     - run: sudo apt-get update -qq && sudo apt-get install -y -qq z3
-    - name: Clone the exact public commit anonymously
-      run: 'git init -q src && cd src
+    - name: Clone main and merge the exact pull request commits
+      run: 'git clone -q --filter=blob:none https://github.com/atto-lang/atto-source.graal.git src && cd src
 
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.graal.git c971731b19dfe255d6136c423a5289841797d53f
+        git config user.name probe; git config user.email probe@example.invalid
 
-        git checkout -q --detach FETCH_HEAD
+        git checkout -q --detach d9074a8f87dc33019e62aec2b842a06069367868
 
-        test "$(git rev-parse HEAD)" = c971731b19dfe255d6136c423a5289841797d53f
+        git fetch -q origin c971731b19dfe255d6136c423a5289841797d53f
+
+        git merge -q --no-edit c971731b19dfe255d6136c423a5289841797d53f
+
+        echo TREE $(git rev-parse HEAD^{tree})
 
         '
     - working-directory: src
@@ -34,24 +159,73 @@ jobs:
         grep -q ''Tests run:'' "$RUNNER_TEMP/log"; exit $rc
 
         '
-  js-cache-detail:
+  js-main:
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     steps:
     - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
       with:
         node-version: 24
-    - name: Clone the exact public commit anonymously
-      run: 'git init -q src && cd src
+    - name: Clone main and merge the exact pull request commits
+      run: 'git clone -q --filter=blob:none https://github.com/atto-lang/atto-source.js.git src && cd src
 
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.js.git d3eb8e627fa2966f14fd0265c01cc08500c72762
+        git config user.name probe; git config user.email probe@example.invalid
 
-        git checkout -q --detach FETCH_HEAD
+        git checkout -q --detach 5339043474296eb29c0f9fe1615ce811778ebeb2
 
-        test "$(git rev-parse HEAD)" = d3eb8e627fa2966f14fd0265c01cc08500c72762
+        echo TREE $(git rev-parse HEAD^{tree})
 
         '
     - working-directory: src
-      run: 'rc=0; node --test --test-reporter=tap tests/compile-cached-scalar-unit.test.mjs 2>&1 | head -90 || rc=$?
+      run: 'if [ -f package-lock.json ]; then npm ci --ignore-scripts > /dev/null 2>&1; fi
+
+        rc=0; node --test --test-reporter=tap --test-timeout=240000 tests/*.test.mjs > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+
+        echo "SUITE_EXIT=$rc"; grep -E ''^# (tests|pass|fail|cancelled|skipped) '' "$RUNNER_TEMP/log"
+
+        { grep -E ''^ *not ok'' "$RUNNER_TEMP/log" || true; } | sed ''s/not ok [0-9]*/NOTOK/'' | sort | uniq | cut -c1-220 | head -200
+
+        grep -qE ''^# pass [1-9]'' "$RUNNER_TEMP/log"; exit $rc
+
+        '
+  js-merged:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 24
+    - name: Clone main and merge the exact pull request commits
+      run: 'git clone -q --filter=blob:none https://github.com/atto-lang/atto-source.js.git src && cd src
+
+        git config user.name probe; git config user.email probe@example.invalid
+
+        git checkout -q --detach 5339043474296eb29c0f9fe1615ce811778ebeb2
+
+        git fetch -q origin 569460ccda4eb8231a04f77c6f17eb8030625668
+
+        git merge -q --no-edit 569460ccda4eb8231a04f77c6f17eb8030625668
+
+        git fetch -q origin 73a5ccd6ed5d7e5d9abc287b746f6bd907a9587c
+
+        git merge -q --no-edit 73a5ccd6ed5d7e5d9abc287b746f6bd907a9587c
+
+        git fetch -q origin 9980dc2762dda44743a866612c663b80a41e1c6b
+
+        git merge -q --no-edit 9980dc2762dda44743a866612c663b80a41e1c6b
+
+        echo TREE $(git rev-parse HEAD^{tree})
+
+        '
+    - working-directory: src
+      run: 'if [ -f package-lock.json ]; then npm ci --ignore-scripts > /dev/null 2>&1; fi
+
+        rc=0; node --test --test-reporter=tap --test-timeout=240000 tests/*.test.mjs > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+
+        echo "SUITE_EXIT=$rc"; grep -E ''^# (tests|pass|fail|cancelled|skipped) '' "$RUNNER_TEMP/log"
+
+        { grep -E ''^ *not ok'' "$RUNNER_TEMP/log" || true; } | sed ''s/not ok [0-9]*/NOTOK/'' | sort | uniq | cut -c1-220 | head -200
+
+        grep -qE ''^# pass [1-9]'' "$RUNNER_TEMP/log"; exit $rc
 
         '
