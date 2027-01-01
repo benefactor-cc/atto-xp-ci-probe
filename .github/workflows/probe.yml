@@ -28,7 +28,7 @@ jobs:
           units) cargo test --locked --no-fail-fast --lib --bins --examples >$L 2>&1 || rc=$?;;
           guests)
             cargo build --locked --bin orescranelift >$L 2>&1 || rc=$?
-            runtime=$(find target/debug/build -name 'liborescranelift_runtime.a' -print -quit)
+            N=$RUNNER_TEMP/native; git init -q $N; git -C $N fetch -q --depth=1 https://github.com/atto-lang/atto-source.llvm.git e4b51a3b4fce35136a7a12ecfae82b7c42506ae6; git -C $N checkout -q FETCH_HEAD -- src/main/cpp/oreslang/runtime; runtime=$N/src/main/cpp/oreslang/runtime
             for t in identity named_arguments; do python3 tests/native_nominal_$t.py --compiler target/debug/orescranelift --runtime "$runtime" >>$L 2>&1 && echo "OBS guest $t ok" || { rc=1; echo "OBS guest $t FAILED"; }; done
             node --test tests/*.test.mjs >$L.n 2>&1 || true; grep -E "^. (tests|pass|fail) " $L.n | sed 's/^/OBS node /'; grep -E "^not ok|^✖" $L.n | sort -u | sed 's/^/OBS /' | head -40
             tail -20 $L | sed 's/^/OBS /';;
