@@ -11,7 +11,7 @@ jobs:
     - name: Clone exact public commits anonymously
       run: 'git init -q src && git -C src fetch -q --depth 1 https://github.com/atto-lang/atto-source.rs.git dd773b3d892c002d4b7a2787cea611d76920f58e && git -C src checkout -q --detach FETCH_HEAD
 
-        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git c29548fba2db19e459fe2e745b809d077e065d25 && git -C conf checkout -q --detach FETCH_HEAD
+        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git 0d59c4017a95aaad4742f545413b633b2acc5612 && git -C conf checkout -q --detach FETCH_HEAD
 
         '
     - working-directory: src
@@ -22,7 +22,7 @@ jobs:
         '
     - run: 'set -euo pipefail
 
-        node conf/bin/must-refuse-v1.mjs rs "src/target/release/attoc" --observe | sed "s/^/OBS /"
+        node conf/bin/must-refuse-v1.mjs rs "src/target/release/attoc" | sed "s/^/OBS /"
 
         '
   js:
@@ -32,7 +32,7 @@ jobs:
     - name: Clone exact public commits anonymously
       run: 'git init -q src && git -C src fetch -q --depth 1 https://github.com/atto-lang/atto-source.js.git 5afc1c0ee462611f255eaf3fecdde724ea7d59b9 && git -C src checkout -q --detach FETCH_HEAD
 
-        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git c29548fba2db19e459fe2e745b809d077e065d25 && git -C conf checkout -q --detach FETCH_HEAD
+        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git 0d59c4017a95aaad4742f545413b633b2acc5612 && git -C conf checkout -q --detach FETCH_HEAD
 
         '
     - working-directory: src
@@ -43,7 +43,7 @@ jobs:
         '
     - run: 'set -euo pipefail
 
-        node conf/bin/must-refuse-v1.mjs js "src" --observe | sed "s/^/OBS /"
+        node conf/bin/must-refuse-v1.mjs js "src" | sed "s/^/OBS /"
 
         '
   llvm:
@@ -53,7 +53,7 @@ jobs:
     - name: Clone exact public commits anonymously
       run: 'git init -q src && git -C src fetch -q --depth 1 https://github.com/atto-lang/atto-source.llvm.git 88675f0dbf4d261de52eed4cef9ece44d3b61ed4 && git -C src checkout -q --detach FETCH_HEAD
 
-        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git c29548fba2db19e459fe2e745b809d077e065d25 && git -C conf checkout -q --detach FETCH_HEAD
+        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git 0d59c4017a95aaad4742f545413b633b2acc5612 && git -C conf checkout -q --detach FETCH_HEAD
 
         '
     - working-directory: src
@@ -68,7 +68,7 @@ jobs:
         '
     - run: 'set -euo pipefail
 
-        node conf/bin/must-refuse-v1.mjs llvm "src/build/oreslang-llvmc" --observe | sed "s/^/OBS /"
+        node conf/bin/must-refuse-v1.mjs llvm "src/build/oreslang-llvmc" | sed "s/^/OBS /"
 
         '
   cranelift:
@@ -78,7 +78,7 @@ jobs:
     - name: Clone exact public commits anonymously
       run: 'git init -q src && git -C src fetch -q --depth 1 https://github.com/atto-lang/atto-source.cranelift.git 4f8b0d0495dfa367790eac91e1cd7a82bb96543f && git -C src checkout -q --detach FETCH_HEAD
 
-        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git c29548fba2db19e459fe2e745b809d077e065d25 && git -C conf checkout -q --detach FETCH_HEAD
+        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git 0d59c4017a95aaad4742f545413b633b2acc5612 && git -C conf checkout -q --detach FETCH_HEAD
 
         '
     - working-directory: src
@@ -89,7 +89,7 @@ jobs:
         '
     - run: 'set -euo pipefail
 
-        node conf/bin/must-refuse-v1.mjs cranelift "src/target/debug/orescranelift" --observe | sed "s/^/OBS /"
+        node conf/bin/must-refuse-v1.mjs cranelift "src/target/debug/orescranelift" | sed "s/^/OBS /"
 
         '
   net:
@@ -102,7 +102,7 @@ jobs:
     - name: Clone exact public commits anonymously
       run: 'git init -q src && git -C src fetch -q --depth 1 https://github.com/atto-lang/atto-source.net.git 1644253ed95d9d305e71c16a998474bba1014b09 && git -C src checkout -q --detach FETCH_HEAD
 
-        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git c29548fba2db19e459fe2e745b809d077e065d25 && git -C conf checkout -q --detach FETCH_HEAD
+        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git 0d59c4017a95aaad4742f545413b633b2acc5612 && git -C conf checkout -q --detach FETCH_HEAD
 
         '
     - working-directory: src
@@ -115,7 +115,7 @@ jobs:
         '
     - run: 'set -euo pipefail
 
-        node conf/bin/must-refuse-v1.mjs net "src/out/oresnet" --observe | sed "s/^/OBS /"
+        node conf/bin/must-refuse-v1.mjs net "src/out/oresnet" | sed "s/^/OBS /"
 
         '
   java:
@@ -130,7 +130,7 @@ jobs:
     - name: Clone exact public commits anonymously
       run: 'git init -q src && git -C src fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git 4b7d09b56b5b3ae5900a7a1601da8eb469b76b36 && git -C src checkout -q --detach FETCH_HEAD
 
-        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git c29548fba2db19e459fe2e745b809d077e065d25 && git -C conf checkout -q --detach FETCH_HEAD
+        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git 0d59c4017a95aaad4742f545413b633b2acc5612 && git -C conf checkout -q --detach FETCH_HEAD
 
         '
     - working-directory: src
@@ -143,7 +143,7 @@ jobs:
         '
     - run: 'set -euo pipefail
 
-        node conf/bin/must-refuse-v1.mjs java "$PWD/src/target/classes:$(cat src/target/cp.txt)" --observe | sed "s/^/OBS /"
+        node conf/bin/must-refuse-v1.mjs java "$PWD/src/target/classes:$(cat src/target/cp.txt)" | sed "s/^/OBS /"
 
         '
   forge:
@@ -153,7 +153,7 @@ jobs:
     - name: Clone exact public commits anonymously
       run: 'git init -q src && git -C src fetch -q --depth 1 https://github.com/atto-lang/atto-source.forge.git 77bc44bdf8823aac5880d65aa3980351a463be89 && git -C src checkout -q --detach FETCH_HEAD
 
-        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git c29548fba2db19e459fe2e745b809d077e065d25 && git -C conf checkout -q --detach FETCH_HEAD
+        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git 0d59c4017a95aaad4742f545413b633b2acc5612 && git -C conf checkout -q --detach FETCH_HEAD
 
         '
     - working-directory: src
@@ -166,7 +166,7 @@ jobs:
         '
     - run: 'set -euo pipefail
 
-        node conf/bin/must-refuse-v1.mjs forge "src/build/forge_scalar" --observe | sed "s/^/OBS /"
+        node conf/bin/must-refuse-v1.mjs forge "src/build/forge_scalar" | sed "s/^/OBS /"
 
         '
   graal:
@@ -181,7 +181,7 @@ jobs:
     - name: Clone exact public commits anonymously
       run: 'git init -q src && git -C src fetch -q --depth 1 https://github.com/atto-lang/atto-source.graal.git 19f6a9569ddfc194e762d454fca39f7ee825f076 && git -C src checkout -q --detach FETCH_HEAD
 
-        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git c29548fba2db19e459fe2e745b809d077e065d25 && git -C conf checkout -q --detach FETCH_HEAD
+        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git 0d59c4017a95aaad4742f545413b633b2acc5612 && git -C conf checkout -q --detach FETCH_HEAD
 
         '
     - working-directory: src
@@ -194,7 +194,7 @@ jobs:
         '
     - run: 'set -euo pipefail
 
-        node conf/bin/must-refuse-v1.mjs graal "$PWD/src/target/classes:$(cat src/target/cp.txt)" --observe | sed "s/^/OBS /"
+        node conf/bin/must-refuse-v1.mjs graal "$PWD/src/target/classes:$(cat src/target/cp.txt)" | sed "s/^/OBS /"
 
         '
   llvm-nominal:
@@ -204,7 +204,7 @@ jobs:
     - name: Clone exact public commits anonymously
       run: 'git init -q src && git -C src fetch -q --depth 1 https://github.com/atto-lang/atto-source.llvm.git 88675f0dbf4d261de52eed4cef9ece44d3b61ed4 && git -C src checkout -q --detach FETCH_HEAD
 
-        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git c29548fba2db19e459fe2e745b809d077e065d25 && git -C conf checkout -q --detach FETCH_HEAD
+        git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git 0d59c4017a95aaad4742f545413b633b2acc5612 && git -C conf checkout -q --detach FETCH_HEAD
 
         '
     - working-directory: src
@@ -215,6 +215,24 @@ jobs:
         '
     - run: 'set -euo pipefail
 
-        node conf/bin/must-refuse-v1.mjs llvm-nominal "src/nominal-compiler/target/debug/atto-llvm" --observe | sed "s/^/OBS /"
+        node conf/bin/must-refuse-v1.mjs llvm-nominal "src/nominal-compiler/target/debug/atto-llvm" | sed "s/^/OBS /"
 
         '
+  suite-branch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+    - run: 'git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git 0d59c4017a95aaad4742f545413b633b2acc5612 && git -C conf checkout -q --detach FETCH_HEAD
+
+        '
+    - working-directory: conf
+      run: "npm test > ../t.log 2>&1 || true\ngrep -E '^(# |\u2139 )(tests|pass|fail|skipped)' ../t.log | sed 's/^/OBS /'\ngrep -E '^ *(not ok|\u2716) ' ../t.log | sed -E 's/ \\([0-9.]+ms\\)//; s/not ok [0-9]+/not ok/' | sort -u | sed 's/^/OBS /'\n"
+  suite-main:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+    - run: 'git init -q conf && git -C conf fetch -q --depth 1 https://github.com/atto-lang/atto-platform-conformance.git fa2979f10240d8f2f872377ed1fcea67d5b82868 && git -C conf checkout -q --detach FETCH_HEAD
+
+        '
+    - working-directory: conf
+      run: "npm test > ../t.log 2>&1 || true\ngrep -E '^(# |\u2139 )(tests|pass|fail|skipped)' ../t.log | sed 's/^/OBS /'\ngrep -E '^ *(not ok|\u2716) ' ../t.log | sed -E 's/ \\([0-9.]+ms\\)//; s/not ok [0-9]+/not ok/' | sort -u | sed 's/^/OBS /'\n"
