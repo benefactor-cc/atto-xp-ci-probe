@@ -17,7 +17,7 @@ jobs:
 
         git init -q src && cd src
 
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git 3b5565fcefb9cf945f37de814cd4fa0d1e6c78a5
+        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git ba0a285c587f54a4d1870662ab97908a3fb3344a
 
         git checkout -q --detach FETCH_HEAD
 
@@ -27,7 +27,7 @@ jobs:
 
         echo "OBS classes $(wc -l < "$RUNNER_TEMP/inc")"
 
-        rc=0; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+        rc=0; (mvn -B -ntp -q test-compile || mvn -B -ntp -q test-compile) >/dev/null 2>&1; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
 
         echo "OBS exit=$rc $(grep -E ''Tests run:.*Failures:'' "$RUNNER_TEMP/log" | tail -1)"
 
@@ -47,7 +47,7 @@ jobs:
 
         git init -q src && cd src
 
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git 3b5565fcefb9cf945f37de814cd4fa0d1e6c78a5
+        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git ba0a285c587f54a4d1870662ab97908a3fb3344a
 
         git checkout -q --detach FETCH_HEAD
 
@@ -57,7 +57,7 @@ jobs:
 
         echo "OBS classes $(wc -l < "$RUNNER_TEMP/inc")"
 
-        rc=0; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+        rc=0; (mvn -B -ntp -q test-compile || mvn -B -ntp -q test-compile) >/dev/null 2>&1; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
 
         echo "OBS exit=$rc $(grep -E ''Tests run:.*Failures:'' "$RUNNER_TEMP/log" | tail -1)"
 
@@ -77,7 +77,7 @@ jobs:
 
         git init -q src && cd src
 
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git 3b5565fcefb9cf945f37de814cd4fa0d1e6c78a5
+        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git ba0a285c587f54a4d1870662ab97908a3fb3344a
 
         git checkout -q --detach FETCH_HEAD
 
@@ -87,7 +87,7 @@ jobs:
 
         echo "OBS classes $(wc -l < "$RUNNER_TEMP/inc")"
 
-        rc=0; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+        rc=0; (mvn -B -ntp -q test-compile || mvn -B -ntp -q test-compile) >/dev/null 2>&1; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
 
         echo "OBS exit=$rc $(grep -E ''Tests run:.*Failures:'' "$RUNNER_TEMP/log" | tail -1)"
 
@@ -107,7 +107,7 @@ jobs:
 
         git init -q src && cd src
 
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git 3b5565fcefb9cf945f37de814cd4fa0d1e6c78a5
+        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git ba0a285c587f54a4d1870662ab97908a3fb3344a
 
         git checkout -q --detach FETCH_HEAD
 
@@ -117,7 +117,7 @@ jobs:
 
         echo "OBS classes $(wc -l < "$RUNNER_TEMP/inc")"
 
-        rc=0; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+        rc=0; (mvn -B -ntp -q test-compile || mvn -B -ntp -q test-compile) >/dev/null 2>&1; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
 
         echo "OBS exit=$rc $(grep -E ''Tests run:.*Failures:'' "$RUNNER_TEMP/log" | tail -1)"
 
@@ -137,7 +137,7 @@ jobs:
 
         git init -q src && cd src
 
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.graal.git 8fe79457d5b6c6e8b85266e65ce04bbbbdcbef03
+        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.graal.git e2fa3c272ac171cec96b3b525a1c9b8d1a171375
 
         git checkout -q --detach FETCH_HEAD
 
@@ -147,7 +147,7 @@ jobs:
 
         echo "OBS classes $(wc -l < "$RUNNER_TEMP/inc")"
 
-        rc=0; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+        rc=0; (mvn -B -ntp -q test-compile || mvn -B -ntp -q test-compile) >/dev/null 2>&1; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
 
         echo "OBS exit=$rc $(grep -E ''Tests run:.*Failures:'' "$RUNNER_TEMP/log" | tail -1)"
 
@@ -167,7 +167,7 @@ jobs:
 
         git init -q src && cd src
 
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.graal.git 8fe79457d5b6c6e8b85266e65ce04bbbbdcbef03
+        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.graal.git e2fa3c272ac171cec96b3b525a1c9b8d1a171375
 
         git checkout -q --detach FETCH_HEAD
 
@@ -177,7 +177,7 @@ jobs:
 
         echo "OBS classes $(wc -l < "$RUNNER_TEMP/inc")"
 
-        rc=0; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+        rc=0; (mvn -B -ntp -q test-compile || mvn -B -ntp -q test-compile) >/dev/null 2>&1; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
 
         echo "OBS exit=$rc $(grep -E ''Tests run:.*Failures:'' "$RUNNER_TEMP/log" | tail -1)"
 
@@ -197,7 +197,7 @@ jobs:
 
         git init -q src && cd src
 
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.graal.git 8fe79457d5b6c6e8b85266e65ce04bbbbdcbef03
+        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.graal.git e2fa3c272ac171cec96b3b525a1c9b8d1a171375
 
         git checkout -q --detach FETCH_HEAD
 
@@ -207,7 +207,7 @@ jobs:
 
         echo "OBS classes $(wc -l < "$RUNNER_TEMP/inc")"
 
-        rc=0; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+        rc=0; (mvn -B -ntp -q test-compile || mvn -B -ntp -q test-compile) >/dev/null 2>&1; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
 
         echo "OBS exit=$rc $(grep -E ''Tests run:.*Failures:'' "$RUNNER_TEMP/log" | tail -1)"
 
@@ -227,7 +227,7 @@ jobs:
 
         git init -q src && cd src
 
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.graal.git 8fe79457d5b6c6e8b85266e65ce04bbbbdcbef03
+        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.graal.git e2fa3c272ac171cec96b3b525a1c9b8d1a171375
 
         git checkout -q --detach FETCH_HEAD
 
@@ -237,7 +237,7 @@ jobs:
 
         echo "OBS classes $(wc -l < "$RUNNER_TEMP/inc")"
 
-        rc=0; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+        rc=0; (mvn -B -ntp -q test-compile || mvn -B -ntp -q test-compile) >/dev/null 2>&1; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
 
         echo "OBS exit=$rc $(grep -E ''Tests run:.*Failures:'' "$RUNNER_TEMP/log" | tail -1)"
 
