@@ -1,28 +1,32 @@
-name: JavaScript 1467 full suite
+name: .NET value conditionals
 on: push
 permissions:
   contents: read
 jobs:
-  js:
-    name: js-${{ matrix.side }}-${{ matrix.part }}
+  net:
+    name: net-${{ matrix.side }}-${{ matrix.part }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        side: [new, main]
-        part: [1, 2, 3, 4]
+        side: [new, main, with1475]
+        part: [guests, suite]
     env:
-      SHA: ${{ matrix.side == 'new' && '1e37a3807aeda669876254f65a21f72bb3ad95a6' || '8724c72dc409743d8abfc8ee93f0af3a02868d83' }}
+      SIDE: ${{ matrix.side }}
+      PART: ${{ matrix.part }}
     steps:
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: 24
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with: {dotnet-version: '10.0.x'}
       - run: |
-          git clone -q --filter=blob:none https://github.com/atto-lang/atto-source.js.git src && cd src
-          git checkout -q --detach $SHA; test "$(git rev-parse HEAD)" = $SHA
-          if [ -f package-lock.json ]; then npm ci --ignore-scripts > /dev/null 2>&1; fi
-          rc=0; node --test --test-shard=${{ matrix.part }}/4 --test-reporter=tap --test-timeout=240000 tests/*.test.mjs > "$RUNNER_TEMP/log" 2>&1 || rc=$?
-          echo "SUITE_EXIT=$rc"; grep -E '^# (tests|pass|fail|cancelled|skipped) ' "$RUNNER_TEMP/log"
-          { grep -E '^ *not ok' "$RUNNER_TEMP/log" || true; } | sed 's/not ok [0-9]*/NOTOK/' | sort -u | cut -c1-220 | head -200
-          grep -qE '^# pass [1-9]' "$RUNNER_TEMP/log"; exit $rc
+          git clone -q --filter=blob:none https://github.com/atto-lang/atto-source.net.git src && cd src
+          git config user.name probe; git config user.email probe@example.invalid
+          if [ $SIDE = main ]; then git checkout -q --detach 59d350cf910bd43cb4c6105904341b3d0e9d2ba4; else git fetch -q origin 1dbf1646f086a23b1f811b74f4db2757bd652cc1; git checkout -q --detach 1dbf1646f086a23b1f811b74f4db2757bd652cc1; fi
+          if [ $SIDE = with1475 ]; then git fetch -q origin 6256985d266ac8065ea420e400bc1ad9fc61cb08; git merge -q --no-edit 6256985d266ac8065ea420e400bc1ad9fc61cb08; fi
+          git log -1 --format='%H %T'
+          rc=0
+          if [ $PART = suite ]; then dotnet run --project verification/Ores.Net.Tests -c Release > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+          else bash ci/test-task-inline-cil.sh coreclr > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+            echo "PROBE refused=$(grep -c '^SYNC_TASK_NO_ARTIFACT' "$RUNNER_TEMP/log") compiled=$(grep -c '^TASK_CIL_COMPILED' "$RUNNER_TEMP/log") ran=$(grep -cE '^(SPAWN|SYNC)_TASK_GUEST' "$RUNNER_TEMP/log")"
+            grep -E 'MISMATCH|FAILURE' "$RUNNER_TEMP/log" | sed 's/^/PROBE /' || true; fi
+          echo "PROBE $SIDE $PART"; echo "SUITE_EXIT=$rc"; tail -5 "$RUNNER_TEMP/log" | cut -c1-300 | sed 's/^/PROBE tail /'; exit $rc
