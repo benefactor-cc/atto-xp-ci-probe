@@ -2,18 +2,6 @@ name: atto-source.rs 2471 final
 on: [push]
 permissions: {contents: read}
 jobs:
-  suite:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    steps:
-      - run: git init -q src && cd src && git fetch -q --depth 1 https://github.com/atto-lang/atto-source.rs.git e41e3cc370967951c45e45de336a4289e66e348d && git checkout -q --detach FETCH_HEAD && test "$(git rev-parse HEAD)" = e41e3cc370967951c45e45de336a4289e66e348d
-      - working-directory: src
-        shell: bash
-        run: |
-          rc=0; cargo test --locked --no-fail-fast > "$RUNNER_TEMP/log" 2>&1 || rc=$?
-          grep -cE '^test result: ok' "$RUNNER_TEMP/log" || true
-          grep -E '^test .* FAILED|^error|could not compile' "$RUNNER_TEMP/log" | sort | head -80
-          exit $rc
   wasm:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -27,4 +15,4 @@ jobs:
           rustup target add wasm32-unknown-unknown
           cargo build --locked --release --lib --target wasm32-unknown-unknown 2>&1 | tail -3
           ls -l target/wasm32-unknown-unknown/release/*.wasm
-          node tests/conformance.mjs 2>&1 | tail -25
+          node tests/target_syntax_wasm.mjs 2>&1 | tail -15
