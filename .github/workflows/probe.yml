@@ -1,10 +1,19 @@
-name: probe
-on: [push, workflow_dispatch]
-permissions:
-  contents: read
+name: atto-source.rs main after 2471
+on: [push]
+permissions: {contents: read}
 jobs:
-  probe:
+  suite:
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - run: echo "PROBE_OK runner=$(uname -a)"; git rev-parse HEAD
+      - run: |
+          git init -q src && cd src
+          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.rs.git e0f1dde7320fcf517b6f2abe386d032fed93261a
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = e0f1dde7320fcf517b6f2abe386d032fed93261a
+      - working-directory: src
+        run: |
+          rc=0; cargo test --locked --no-fail-fast > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+          echo "CARGO_EXIT=$rc OK_GROUPS=$(grep -cE '^test result: ok' "$RUNNER_TEMP/log")"
+          { grep -E '^test .* FAILED|^error|could not compile' "$RUNNER_TEMP/log" || true; } | sort | head -80
+          exit $rc
