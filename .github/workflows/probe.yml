@@ -1,39 +1,123 @@
-name: handle_state in JavaScript ordinary actors
+name: direct state access in ordinary and serial actors
+'on':
+- push
 permissions:
   contents: read
 jobs:
-  js-inline-task:
+  cranelift-access:
     runs-on: ubuntu-24.04
-    timeout-minutes: 100
+    timeout-minutes: 40
     steps:
-    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-      with:
-        node-version: 24
     - name: Clone the exact public commit anonymously
       run: 'git init -q src && cd src
 
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.js.git 9980dc2762dda44743a866612c663b80a41e1c6b
+        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.cranelift.git 6651f7cb3508c52466de5c690475f4489cb834ae
 
         git checkout -q --detach FETCH_HEAD
 
-        test "$(git rev-parse HEAD)" = 9980dc2762dda44743a866612c663b80a41e1c6b
+        test "$(git rev-parse HEAD)" = 6651f7cb3508c52466de5c690475f4489cb834ae
 
         '
     - working-directory: src
-      run: 'if [ -f package-lock.json ]; then npm ci --ignore-scripts > /dev/null
-        2>&1; fi
+      run: 'cargo build --locked 2>&1 | tail -1
 
-        rc=0; node --test --test-reporter=tap --test-timeout=240000 tests/*.test.mjs
-        > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+        mkdir -p "$RUNNER_TEMP/a"
 
-        echo "SUITE_EXIT=$rc"; grep -E ''^# (tests|pass|fail|cancelled|skipped) ''
-        "$RUNNER_TEMP/log"
+        echo ZGVmaW5lIGFjdG9yIENvdW50ZXIgYXMKICBsZXQgaW50IHRvdGFsID0gMDsKICBsZXQgaW50IG90aGVyID0gMTsKICByZWNlaXZlKEFjdG9yTWFpbDxpbnQ+IG0pOiB2b2lkIHsgc2VsZi50b3RhbCA9IG0udmFsdWU7IHJldHVybjsgfQplbmQKcHViIGZuYyBtYWluKCk6IGludCB7IHJldHVybiAwOyB9Cg== | base64 -d > "$RUNNER_TEMP/a/direct_actor.atto"
 
-        { grep -E ''^ *not ok'' "$RUNNER_TEMP/log" || true; } | sed ''s/not ok [0-9]*/NOTOK/''
-        | sort | uniq | cut -c1-220 | head -200
+        echo ZGVmaW5lIHNlcmlhbCBhY3RvciBDb3VudGVyIGFzCiAgbGV0IGludCB0b3RhbCA9IDA7CiAgbGV0IGludCBvdGhlciA9IDE7CiAgcmVjZWl2ZShBY3Rvck1haWw8aW50PiBtKTogdm9pZCB7IHNlbGYudG90YWwgPSBtLnZhbHVlOyByZXR1cm47IH0KZW5kCnB1YiBmbmMgbWFpbigpOiBpbnQgeyByZXR1cm4gMDsgfQo= | base64 -d > "$RUNNER_TEMP/a/direct_serial.atto"
 
-        grep -qE ''^# pass [1-9]'' "$RUNNER_TEMP/log"; exit $rc
+        echo ZGVmaW5lIGFjdG9yIENvdW50ZXIgYXMKICBsZXQgaW50IHRvdGFsID0gMDsKICBsZXQgaW50IG90aGVyID0gMTsKICByZWNlaXZlKEFjdG9yTWFpbDxpbnQ+IG0pOiB2b2lkIHsgc2VsZi5oYW5kbGVfc3RhdGUoY3JpdGljYWwtd3JpdGUgfHN8IC0+IHsgcy50b3RhbCA9IHMudG90YWwgKyBtLnZhbHVlOyB9KTsgcmV0dXJuOyB9CmVuZApwdWIgZm5jIG1haW4oKTogaW50IHsgcmV0dXJuIDA7IH0K | base64 -d > "$RUNNER_TEMP/a/ok_actor.atto"
+
+        echo ZGVmaW5lIHNlcmlhbCBhY3RvciBDb3VudGVyIGFzCiAgbGV0IGludCB0b3RhbCA9IDA7CiAgbGV0IGludCBvdGhlciA9IDE7CiAgcmVjZWl2ZShBY3Rvck1haWw8aW50PiBtKTogdm9pZCB7IHNlbGYuaGFuZGxlX3N0YXRlKGNyaXRpY2FsLXdyaXRlIHxzfCAtPiB7IHMudG90YWwgPSBzLnRvdGFsICsgbS52YWx1ZTsgfSk7IHJldHVybjsgfQplbmQKcHViIGZuYyBtYWluKCk6IGludCB7IHJldHVybiAwOyB9Cg== | base64 -d > "$RUNNER_TEMP/a/ok_serial.atto"
+
+        echo ZGVmaW5lIGFjdG9yIENvdW50ZXIgYXMKICAgIGxldCBpbnQgdG90YWwgPSAwOwogICAgcmVjZWl2ZShBY3Rvck1haWw8aW50PiBtYWlsKTogdm9pZCB7CiAgICAgICAgc2VsZi5oYW5kbGVfc3RhdGUoY3JpdGljYWwtd3JpdGUgfHN8IC0+IHsgcy50b3RhbCA9IHMudG90YWwgKyBtYWlsLnZhbHVlOyB9KTsKICAgICAgICBzdGRpby5wcmludGxuKHNlbGYudG90YWwpOwogICAgICAgIHJldHVybjsKICAgIH0KZW5kCnB1YiBmbmMgbWFpbigpOiBpbnQgewogICAgdmFsIGMgPSBzcGF3biBDb3VudGVyKCk7CiAgICBjLnNlbmQoNDApOwogICAgYy5zZW5kKDIpOwogICAgcmV0dXJuIDA7Cn0K | base64 -d > "$RUNNER_TEMP/a/run_directread_actor.atto"
+
+        echo ZGVmaW5lIHNlcmlhbCBhY3RvciBDb3VudGVyIGFzCiAgICBsZXQgaW50IHRvdGFsID0gMDsKICAgIHJlY2VpdmUoQWN0b3JNYWlsPGludD4gbWFpbCk6IHZvaWQgewogICAgICAgIHNlbGYuaGFuZGxlX3N0YXRlKGNyaXRpY2FsLXdyaXRlIHxzfCAtPiB7IHMudG90YWwgPSBzLnRvdGFsICsgbWFpbC52YWx1ZTsgfSk7CiAgICAgICAgc3RkaW8ucHJpbnRsbihzZWxmLnRvdGFsKTsKICAgICAgICByZXR1cm47CiAgICB9CmVuZApwdWIgZm5jIG1haW4oKTogaW50IHsKICAgIHZhbCBjID0gc3Bhd24gQ291bnRlcigpOwogICAgYy5zZW5kKDQwKTsKICAgIGMuc2VuZCgyKTsKICAgIHJldHVybiAwOwp9Cg== | base64 -d > "$RUNNER_TEMP/a/run_directread_serial.atto"
+
+        echo ZGVmaW5lIGFjdG9yIENvdW50ZXIgYXMKICAgIGxldCBpbnQgdG90YWwgPSAwOwogICAgcmVjZWl2ZShBY3Rvck1haWw8aW50PiBtYWlsKTogdm9pZCB7CiAgICAgICAgc2VsZi50b3RhbCA9IHNlbGYudG90YWwgKyBtYWlsLnZhbHVlOwogICAgICAgIHN0ZGlvLnByaW50bG4oc2VsZi5oYW5kbGVfc3RhdGUoY3JpdGljYWwtcmVhZCB8c3wgLT4gcy50b3RhbCkpOwogICAgICAgIHJldHVybjsKICAgIH0KZW5kCnB1YiBmbmMgbWFpbigpOiBpbnQgewogICAgdmFsIGMgPSBzcGF3biBDb3VudGVyKCk7CiAgICBjLnNlbmQoNDApOwogICAgYy5zZW5kKDIpOwogICAgcmV0dXJuIDA7Cn0K | base64 -d > "$RUNNER_TEMP/a/run_directwrite_actor.atto"
+
+        echo ZGVmaW5lIHNlcmlhbCBhY3RvciBDb3VudGVyIGFzCiAgICBsZXQgaW50IHRvdGFsID0gMDsKICAgIHJlY2VpdmUoQWN0b3JNYWlsPGludD4gbWFpbCk6IHZvaWQgewogICAgICAgIHNlbGYudG90YWwgPSBzZWxmLnRvdGFsICsgbWFpbC52YWx1ZTsKICAgICAgICBzdGRpby5wcmludGxuKHNlbGYuaGFuZGxlX3N0YXRlKGNyaXRpY2FsLXJlYWQgfHN8IC0+IHMudG90YWwpKTsKICAgICAgICByZXR1cm47CiAgICB9CmVuZApwdWIgZm5jIG1haW4oKTogaW50IHsKICAgIHZhbCBjID0gc3Bhd24gQ291bnRlcigpOwogICAgYy5zZW5kKDQwKTsKICAgIGMuc2VuZCgyKTsKICAgIHJldHVybiAwOwp9Cg== | base64 -d > "$RUNNER_TEMP/a/run_directwrite_serial.atto"
+
+        echo ZGVmaW5lIGFjdG9yIENvdW50ZXIgYXMKICAgIGxldCBpbnQgdG90YWwgPSAwOwogICAgcmVjZWl2ZShBY3Rvck1haWw8aW50PiBtYWlsKTogdm9pZCB7CiAgICAgICAgc2VsZi5oYW5kbGVfc3RhdGUoY3JpdGljYWwtd3JpdGUgfHN8IC0+IHsgcy50b3RhbCA9IHMudG90YWwgKyBtYWlsLnZhbHVlOyB9KTsKICAgICAgICBzdGRpby5wcmludGxuKHNlbGYuaGFuZGxlX3N0YXRlKGNyaXRpY2FsLXJlYWQgfHN8IC0+IHMudG90YWwpKTsKICAgICAgICByZXR1cm47CiAgICB9CmVuZApwdWIgZm5jIG1haW4oKTogaW50IHsKICAgIHZhbCBjID0gc3Bhd24gQ291bnRlcigpOwogICAgYy5zZW5kKDQwKTsKICAgIGMuc2VuZCgyKTsKICAgIHJldHVybiAwOwp9Cg== | base64 -d > "$RUNNER_TEMP/a/run_ok_actor.atto"
+
+        echo ZGVmaW5lIHNlcmlhbCBhY3RvciBDb3VudGVyIGFzCiAgICBsZXQgaW50IHRvdGFsID0gMDsKICAgIHJlY2VpdmUoQWN0b3JNYWlsPGludD4gbWFpbCk6IHZvaWQgewogICAgICAgIHNlbGYuaGFuZGxlX3N0YXRlKGNyaXRpY2FsLXdyaXRlIHxzfCAtPiB7IHMudG90YWwgPSBzLnRvdGFsICsgbWFpbC52YWx1ZTsgfSk7CiAgICAgICAgc3RkaW8ucHJpbnRsbihzZWxmLmhhbmRsZV9zdGF0ZShjcml0aWNhbC1yZWFkIHxzfCAtPiBzLnRvdGFsKSk7CiAgICAgICAgcmV0dXJuOwogICAgfQplbmQKcHViIGZuYyBtYWluKCk6IGludCB7CiAgICB2YWwgYyA9IHNwYXduIENvdW50ZXIoKTsKICAgIGMuc2VuZCg0MCk7CiAgICBjLnNlbmQoMik7CiAgICByZXR1cm4gMDsKfQo= | base64 -d > "$RUNNER_TEMP/a/run_ok_serial.atto"
+
+        echo ZGVmaW5lIGFjdG9yIENvdW50ZXIgYXMKICBsZXQgaW50IHRvdGFsID0gMDsKICBsZXQgaW50IG90aGVyID0gMTsKICByZWNlaXZlKEFjdG9yTWFpbDxpbnQ+IG0pOiB2b2lkIHsgc2VsZi5oYW5kbGVfc3RhdGUoY3JpdGljYWwtd3JpdGUgfHN8IC0+IHsgcy50b3RhbCA9IHNlbGYub3RoZXI7IH0pOyByZXR1cm47IH0KZW5kCnB1YiBmbmMgbWFpbigpOiBpbnQgeyByZXR1cm4gMDsgfQo= | base64 -d > "$RUNNER_TEMP/a/selfread_in_guard_actor.atto"
+
+        echo ZGVmaW5lIHNlcmlhbCBhY3RvciBDb3VudGVyIGFzCiAgbGV0IGludCB0b3RhbCA9IDA7CiAgbGV0IGludCBvdGhlciA9IDE7CiAgcmVjZWl2ZShBY3Rvck1haWw8aW50PiBtKTogdm9pZCB7IHNlbGYuaGFuZGxlX3N0YXRlKGNyaXRpY2FsLXdyaXRlIHxzfCAtPiB7IHMudG90YWwgPSBzZWxmLm90aGVyOyB9KTsgcmV0dXJuOyB9CmVuZApwdWIgZm5jIG1haW4oKTogaW50IHsgcmV0dXJuIDA7IH0K | base64 -d > "$RUNNER_TEMP/a/selfread_in_guard_serial.atto"
+
+        echo ZGVmaW5lIGFjdG9yIENvdW50ZXIgYXMKICBsZXQgaW50IHRvdGFsID0gMDsKICBsZXQgaW50IG90aGVyID0gMTsKICByZWNlaXZlKEFjdG9yTWFpbDxpbnQ+IG0pOiB2b2lkIHsgdmFsIHggPSBzZWxmLmhhbmRsZV9zdGF0ZShjcml0aWNhbC1yZWFkIHxzfCAtPiBzZWxmLnRvdGFsKTsgc2VsZi5zZW5kKHgpOyByZXR1cm47IH0KZW5kCnB1YiBmbmMgbWFpbigpOiBpbnQgeyByZXR1cm4gMDsgfQo= | base64 -d > "$RUNNER_TEMP/a/selfread_in_read_actor.atto"
+
+        echo ZGVmaW5lIHNlcmlhbCBhY3RvciBDb3VudGVyIGFzCiAgbGV0IGludCB0b3RhbCA9IDA7CiAgbGV0IGludCBvdGhlciA9IDE7CiAgcmVjZWl2ZShBY3Rvck1haWw8aW50PiBtKTogdm9pZCB7IHZhbCB4ID0gc2VsZi5oYW5kbGVfc3RhdGUoY3JpdGljYWwtcmVhZCB8c3wgLT4gc2VsZi50b3RhbCk7IHNlbGYuc2VuZCh4KTsgcmV0dXJuOyB9CmVuZApwdWIgZm5jIG1haW4oKTogaW50IHsgcmV0dXJuIDA7IH0K | base64 -d > "$RUNNER_TEMP/a/selfread_in_read_serial.atto"
+
+        echo ZGVmaW5lIGFjdG9yIENvdW50ZXIgYXMKICBsZXQgaW50IHRvdGFsID0gMDsKICBsZXQgaW50IG90aGVyID0gMTsKICByZWNlaXZlKEFjdG9yTWFpbDxpbnQ+IG0pOiB2b2lkIHsgc2VsZi5oYW5kbGVfc3RhdGUoY3JpdGljYWwtd3JpdGUgfHN8IC0+IHsgc2VsZi50b3RhbCA9IG0udmFsdWU7IH0pOyByZXR1cm47IH0KZW5kCnB1YiBmbmMgbWFpbigpOiBpbnQgeyByZXR1cm4gMDsgfQo= | base64 -d > "$RUNNER_TEMP/a/selfwrite_in_guard_actor.atto"
+
+        echo ZGVmaW5lIHNlcmlhbCBhY3RvciBDb3VudGVyIGFzCiAgbGV0IGludCB0b3RhbCA9IDA7CiAgbGV0IGludCBvdGhlciA9IDE7CiAgcmVjZWl2ZShBY3Rvck1haWw8aW50PiBtKTogdm9pZCB7IHNlbGYuaGFuZGxlX3N0YXRlKGNyaXRpY2FsLXdyaXRlIHxzfCAtPiB7IHNlbGYudG90YWwgPSBtLnZhbHVlOyB9KTsgcmV0dXJuOyB9CmVuZApwdWIgZm5jIG1haW4oKTogaW50IHsgcmV0dXJuIDA7IH0K | base64 -d > "$RUNNER_TEMP/a/selfwrite_in_guard_serial.atto"
+
+        for f in "$RUNNER_TEMP"/a/*.atto; do rc=0; out=$(target/debug/orescranelift check "$f" 2>&1) || rc=$?; echo "PROBE $(basename $f) rc=$rc $(printf ''%s'' "$out" | tr ''\n'' '' '' | cut -c1-170)"; done
 
         '
-'on':
-- push
+  graal-access:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+    - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
+      with:
+        version: '25.3'
+        java-version: '25'
+        distribution: graalvm
+    - name: Clone the exact public commit anonymously
+      run: 'git init -q src && cd src
+
+        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.graal.git c971731b19dfe255d6136c423a5289841797d53f
+
+        git checkout -q --detach FETCH_HEAD
+
+        test "$(git rev-parse HEAD)" = c971731b19dfe255d6136c423a5289841797d53f
+
+        '
+    - working-directory: src
+      run: 'mvn -B -ntp -q -DskipTests package
+
+        mvn -B -ntp -q dependency:build-classpath -Dmdep.outputFile=target/cp.txt
+
+        CP="target/classes:$(cat target/cp.txt)"
+
+        mkdir -p "$RUNNER_TEMP/a"
+
+        echo ZGVmaW5lIGFjdG9yIENvdW50ZXIgYXMKICBsZXQgaW50IHRvdGFsID0gMDsKICBsZXQgaW50IG90aGVyID0gMTsKICByZWNlaXZlKEFjdG9yTWFpbDxpbnQ+IG0pOiB2b2lkIHsgc2VsZi50b3RhbCA9IG0udmFsdWU7IHJldHVybjsgfQplbmQKcHViIGZuYyBtYWluKCk6IGludCB7IHJldHVybiAwOyB9Cg== | base64 -d > "$RUNNER_TEMP/a/direct_actor.atto"
+
+        echo ZGVmaW5lIHNlcmlhbCBhY3RvciBDb3VudGVyIGFzCiAgbGV0IGludCB0b3RhbCA9IDA7CiAgbGV0IGludCBvdGhlciA9IDE7CiAgcmVjZWl2ZShBY3Rvck1haWw8aW50PiBtKTogdm9pZCB7IHNlbGYudG90YWwgPSBtLnZhbHVlOyByZXR1cm47IH0KZW5kCnB1YiBmbmMgbWFpbigpOiBpbnQgeyByZXR1cm4gMDsgfQo= | base64 -d > "$RUNNER_TEMP/a/direct_serial.atto"
+
+        echo ZGVmaW5lIGFjdG9yIENvdW50ZXIgYXMKICBsZXQgaW50IHRvdGFsID0gMDsKICBsZXQgaW50IG90aGVyID0gMTsKICByZWNlaXZlKEFjdG9yTWFpbDxpbnQ+IG0pOiB2b2lkIHsgc2VsZi5oYW5kbGVfc3RhdGUoY3JpdGljYWwtd3JpdGUgfHN8IC0+IHsgcy50b3RhbCA9IHMudG90YWwgKyBtLnZhbHVlOyB9KTsgcmV0dXJuOyB9CmVuZApwdWIgZm5jIG1haW4oKTogaW50IHsgcmV0dXJuIDA7IH0K | base64 -d > "$RUNNER_TEMP/a/ok_actor.atto"
+
+        echo ZGVmaW5lIHNlcmlhbCBhY3RvciBDb3VudGVyIGFzCiAgbGV0IGludCB0b3RhbCA9IDA7CiAgbGV0IGludCBvdGhlciA9IDE7CiAgcmVjZWl2ZShBY3Rvck1haWw8aW50PiBtKTogdm9pZCB7IHNlbGYuaGFuZGxlX3N0YXRlKGNyaXRpY2FsLXdyaXRlIHxzfCAtPiB7IHMudG90YWwgPSBzLnRvdGFsICsgbS52YWx1ZTsgfSk7IHJldHVybjsgfQplbmQKcHViIGZuYyBtYWluKCk6IGludCB7IHJldHVybiAwOyB9Cg== | base64 -d > "$RUNNER_TEMP/a/ok_serial.atto"
+
+        echo ZGVmaW5lIGFjdG9yIENvdW50ZXIgYXMKICAgIGxldCBpbnQgdG90YWwgPSAwOwogICAgcmVjZWl2ZShBY3Rvck1haWw8aW50PiBtYWlsKTogdm9pZCB7CiAgICAgICAgc2VsZi5oYW5kbGVfc3RhdGUoY3JpdGljYWwtd3JpdGUgfHN8IC0+IHsgcy50b3RhbCA9IHMudG90YWwgKyBtYWlsLnZhbHVlOyB9KTsKICAgICAgICBzdGRpby5wcmludGxuKHNlbGYudG90YWwpOwogICAgICAgIHJldHVybjsKICAgIH0KZW5kCnB1YiBmbmMgbWFpbigpOiBpbnQgewogICAgdmFsIGMgPSBzcGF3biBDb3VudGVyKCk7CiAgICBjLnNlbmQoNDApOwogICAgYy5zZW5kKDIpOwogICAgcmV0dXJuIDA7Cn0K | base64 -d > "$RUNNER_TEMP/a/run_directread_actor.atto"
+
+        echo ZGVmaW5lIHNlcmlhbCBhY3RvciBDb3VudGVyIGFzCiAgICBsZXQgaW50IHRvdGFsID0gMDsKICAgIHJlY2VpdmUoQWN0b3JNYWlsPGludD4gbWFpbCk6IHZvaWQgewogICAgICAgIHNlbGYuaGFuZGxlX3N0YXRlKGNyaXRpY2FsLXdyaXRlIHxzfCAtPiB7IHMudG90YWwgPSBzLnRvdGFsICsgbWFpbC52YWx1ZTsgfSk7CiAgICAgICAgc3RkaW8ucHJpbnRsbihzZWxmLnRvdGFsKTsKICAgICAgICByZXR1cm47CiAgICB9CmVuZApwdWIgZm5jIG1haW4oKTogaW50IHsKICAgIHZhbCBjID0gc3Bhd24gQ291bnRlcigpOwogICAgYy5zZW5kKDQwKTsKICAgIGMuc2VuZCgyKTsKICAgIHJldHVybiAwOwp9Cg== | base64 -d > "$RUNNER_TEMP/a/run_directread_serial.atto"
+
+        echo ZGVmaW5lIGFjdG9yIENvdW50ZXIgYXMKICAgIGxldCBpbnQgdG90YWwgPSAwOwogICAgcmVjZWl2ZShBY3Rvck1haWw8aW50PiBtYWlsKTogdm9pZCB7CiAgICAgICAgc2VsZi50b3RhbCA9IHNlbGYudG90YWwgKyBtYWlsLnZhbHVlOwogICAgICAgIHN0ZGlvLnByaW50bG4oc2VsZi5oYW5kbGVfc3RhdGUoY3JpdGljYWwtcmVhZCB8c3wgLT4gcy50b3RhbCkpOwogICAgICAgIHJldHVybjsKICAgIH0KZW5kCnB1YiBmbmMgbWFpbigpOiBpbnQgewogICAgdmFsIGMgPSBzcGF3biBDb3VudGVyKCk7CiAgICBjLnNlbmQoNDApOwogICAgYy5zZW5kKDIpOwogICAgcmV0dXJuIDA7Cn0K | base64 -d > "$RUNNER_TEMP/a/run_directwrite_actor.atto"
+
+        echo ZGVmaW5lIHNlcmlhbCBhY3RvciBDb3VudGVyIGFzCiAgICBsZXQgaW50IHRvdGFsID0gMDsKICAgIHJlY2VpdmUoQWN0b3JNYWlsPGludD4gbWFpbCk6IHZvaWQgewogICAgICAgIHNlbGYudG90YWwgPSBzZWxmLnRvdGFsICsgbWFpbC52YWx1ZTsKICAgICAgICBzdGRpby5wcmludGxuKHNlbGYuaGFuZGxlX3N0YXRlKGNyaXRpY2FsLXJlYWQgfHN8IC0+IHMudG90YWwpKTsKICAgICAgICByZXR1cm47CiAgICB9CmVuZApwdWIgZm5jIG1haW4oKTogaW50IHsKICAgIHZhbCBjID0gc3Bhd24gQ291bnRlcigpOwogICAgYy5zZW5kKDQwKTsKICAgIGMuc2VuZCgyKTsKICAgIHJldHVybiAwOwp9Cg== | base64 -d > "$RUNNER_TEMP/a/run_directwrite_serial.atto"
+
+        echo ZGVmaW5lIGFjdG9yIENvdW50ZXIgYXMKICAgIGxldCBpbnQgdG90YWwgPSAwOwogICAgcmVjZWl2ZShBY3Rvck1haWw8aW50PiBtYWlsKTogdm9pZCB7CiAgICAgICAgc2VsZi5oYW5kbGVfc3RhdGUoY3JpdGljYWwtd3JpdGUgfHN8IC0+IHsgcy50b3RhbCA9IHMudG90YWwgKyBtYWlsLnZhbHVlOyB9KTsKICAgICAgICBzdGRpby5wcmludGxuKHNlbGYuaGFuZGxlX3N0YXRlKGNyaXRpY2FsLXJlYWQgfHN8IC0+IHMudG90YWwpKTsKICAgICAgICByZXR1cm47CiAgICB9CmVuZApwdWIgZm5jIG1haW4oKTogaW50IHsKICAgIHZhbCBjID0gc3Bhd24gQ291bnRlcigpOwogICAgYy5zZW5kKDQwKTsKICAgIGMuc2VuZCgyKTsKICAgIHJldHVybiAwOwp9Cg== | base64 -d > "$RUNNER_TEMP/a/run_ok_actor.atto"
+
+        echo ZGVmaW5lIHNlcmlhbCBhY3RvciBDb3VudGVyIGFzCiAgICBsZXQgaW50IHRvdGFsID0gMDsKICAgIHJlY2VpdmUoQWN0b3JNYWlsPGludD4gbWFpbCk6IHZvaWQgewogICAgICAgIHNlbGYuaGFuZGxlX3N0YXRlKGNyaXRpY2FsLXdyaXRlIHxzfCAtPiB7IHMudG90YWwgPSBzLnRvdGFsICsgbWFpbC52YWx1ZTsgfSk7CiAgICAgICAgc3RkaW8ucHJpbnRsbihzZWxmLmhhbmRsZV9zdGF0ZShjcml0aWNhbC1yZWFkIHxzfCAtPiBzLnRvdGFsKSk7CiAgICAgICAgcmV0dXJuOwogICAgfQplbmQKcHViIGZuYyBtYWluKCk6IGludCB7CiAgICB2YWwgYyA9IHNwYXduIENvdW50ZXIoKTsKICAgIGMuc2VuZCg0MCk7CiAgICBjLnNlbmQoMik7CiAgICByZXR1cm4gMDsKfQo= | base64 -d > "$RUNNER_TEMP/a/run_ok_serial.atto"
+
+        echo ZGVmaW5lIGFjdG9yIENvdW50ZXIgYXMKICBsZXQgaW50IHRvdGFsID0gMDsKICBsZXQgaW50IG90aGVyID0gMTsKICByZWNlaXZlKEFjdG9yTWFpbDxpbnQ+IG0pOiB2b2lkIHsgc2VsZi5oYW5kbGVfc3RhdGUoY3JpdGljYWwtd3JpdGUgfHN8IC0+IHsgcy50b3RhbCA9IHNlbGYub3RoZXI7IH0pOyByZXR1cm47IH0KZW5kCnB1YiBmbmMgbWFpbigpOiBpbnQgeyByZXR1cm4gMDsgfQo= | base64 -d > "$RUNNER_TEMP/a/selfread_in_guard_actor.atto"
+
+        echo ZGVmaW5lIHNlcmlhbCBhY3RvciBDb3VudGVyIGFzCiAgbGV0IGludCB0b3RhbCA9IDA7CiAgbGV0IGludCBvdGhlciA9IDE7CiAgcmVjZWl2ZShBY3Rvck1haWw8aW50PiBtKTogdm9pZCB7IHNlbGYuaGFuZGxlX3N0YXRlKGNyaXRpY2FsLXdyaXRlIHxzfCAtPiB7IHMudG90YWwgPSBzZWxmLm90aGVyOyB9KTsgcmV0dXJuOyB9CmVuZApwdWIgZm5jIG1haW4oKTogaW50IHsgcmV0dXJuIDA7IH0K | base64 -d > "$RUNNER_TEMP/a/selfread_in_guard_serial.atto"
+
+        echo ZGVmaW5lIGFjdG9yIENvdW50ZXIgYXMKICBsZXQgaW50IHRvdGFsID0gMDsKICBsZXQgaW50IG90aGVyID0gMTsKICByZWNlaXZlKEFjdG9yTWFpbDxpbnQ+IG0pOiB2b2lkIHsgdmFsIHggPSBzZWxmLmhhbmRsZV9zdGF0ZShjcml0aWNhbC1yZWFkIHxzfCAtPiBzZWxmLnRvdGFsKTsgc2VsZi5zZW5kKHgpOyByZXR1cm47IH0KZW5kCnB1YiBmbmMgbWFpbigpOiBpbnQgeyByZXR1cm4gMDsgfQo= | base64 -d > "$RUNNER_TEMP/a/selfread_in_read_actor.atto"
+
+        echo ZGVmaW5lIHNlcmlhbCBhY3RvciBDb3VudGVyIGFzCiAgbGV0IGludCB0b3RhbCA9IDA7CiAgbGV0IGludCBvdGhlciA9IDE7CiAgcmVjZWl2ZShBY3Rvck1haWw8aW50PiBtKTogdm9pZCB7IHZhbCB4ID0gc2VsZi5oYW5kbGVfc3RhdGUoY3JpdGljYWwtcmVhZCB8c3wgLT4gc2VsZi50b3RhbCk7IHNlbGYuc2VuZCh4KTsgcmV0dXJuOyB9CmVuZApwdWIgZm5jIG1haW4oKTogaW50IHsgcmV0dXJuIDA7IH0K | base64 -d > "$RUNNER_TEMP/a/selfread_in_read_serial.atto"
+
+        echo ZGVmaW5lIGFjdG9yIENvdW50ZXIgYXMKICBsZXQgaW50IHRvdGFsID0gMDsKICBsZXQgaW50IG90aGVyID0gMTsKICByZWNlaXZlKEFjdG9yTWFpbDxpbnQ+IG0pOiB2b2lkIHsgc2VsZi5oYW5kbGVfc3RhdGUoY3JpdGljYWwtd3JpdGUgfHN8IC0+IHsgc2VsZi50b3RhbCA9IG0udmFsdWU7IH0pOyByZXR1cm47IH0KZW5kCnB1YiBmbmMgbWFpbigpOiBpbnQgeyByZXR1cm4gMDsgfQo= | base64 -d > "$RUNNER_TEMP/a/selfwrite_in_guard_actor.atto"
+
+        echo ZGVmaW5lIHNlcmlhbCBhY3RvciBDb3VudGVyIGFzCiAgbGV0IGludCB0b3RhbCA9IDA7CiAgbGV0IGludCBvdGhlciA9IDE7CiAgcmVjZWl2ZShBY3Rvck1haWw8aW50PiBtKTogdm9pZCB7IHNlbGYuaGFuZGxlX3N0YXRlKGNyaXRpY2FsLXdyaXRlIHxzfCAtPiB7IHNlbGYudG90YWwgPSBtLnZhbHVlOyB9KTsgcmV0dXJuOyB9CmVuZApwdWIgZm5jIG1haW4oKTogaW50IHsgcmV0dXJuIDA7IH0K | base64 -d > "$RUNNER_TEMP/a/selfwrite_in_guard_serial.atto"
+
+        for f in "$RUNNER_TEMP"/a/*.atto; do rc=0; out=$(java -cp "$CP" dev.oreslang.launcher.OresMain --check "$f" 2>&1) || rc=$?; echo "PROBE $(basename $f) rc=$rc $(printf ''%s'' "$out" | tr ''\n'' '' '' | cut -c1-170)"; done
+
+        '
