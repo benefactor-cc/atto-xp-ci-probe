@@ -17,7 +17,7 @@ jobs:
 
         git init -q src && cd src
 
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git ba0a285c587f54a4d1870662ab97908a3fb3344a
+        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git 888fd6076b5a1effe0dd3f5ad8028c9c30f2b543
 
         git checkout -q --detach FETCH_HEAD
 
@@ -47,7 +47,7 @@ jobs:
 
         git init -q src && cd src
 
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git ba0a285c587f54a4d1870662ab97908a3fb3344a
+        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git 888fd6076b5a1effe0dd3f5ad8028c9c30f2b543
 
         git checkout -q --detach FETCH_HEAD
 
@@ -77,7 +77,7 @@ jobs:
 
         git init -q src && cd src
 
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git ba0a285c587f54a4d1870662ab97908a3fb3344a
+        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git 888fd6076b5a1effe0dd3f5ad8028c9c30f2b543
 
         git checkout -q --detach FETCH_HEAD
 
@@ -107,7 +107,7 @@ jobs:
 
         git init -q src && cd src
 
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git ba0a285c587f54a4d1870662ab97908a3fb3344a
+        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git 888fd6076b5a1effe0dd3f5ad8028c9c30f2b543
 
         git checkout -q --detach FETCH_HEAD
 
