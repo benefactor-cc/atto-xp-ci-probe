@@ -1,4 +1,4 @@
-name: llvm draft, full suites
+name: llvm main after the merge
 on: push
 permissions:
   contents: read
@@ -13,7 +13,7 @@ jobs:
         side: [new]
         part: [1, 2, 3, 4, 5, 6, 7, 8, nominal, root, node]
     env:
-      SHA: ${{ matrix.side == 'new' && '5ddc90ca68d244605060ad8c72c3023baadabf89' || '4a3abd8ce94d5a4b9458fbc2983499b1dc14ece8' }}
+      SHA: ${{ matrix.side == 'new' && 'f295bbca472e09c2a2603e0ccb408739abc315c8' || '4a3abd8ce94d5a4b9458fbc2983499b1dc14ece8' }}
       PART: ${{ matrix.part }}
     steps:
       - run: |
