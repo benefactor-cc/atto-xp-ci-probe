@@ -9,11 +9,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        side: [new, base]
+        side: [new]
         part: [0, 1, 2, 3, units, guests]
+        include: [{side: base, part: guests}]
     steps:
       - env:
-          SHA: ${{ matrix.side == 'new' && '465700618d2f6903d662973a015fc8fb1b27332d' || '513adc9f3330ba3930288e2eb40414f382bf6fd8' }}
+          SHA: ${{ matrix.side == 'new' && 'f37bc2b2f57f4f92a33526398146e132dc775163' || '513adc9f3330ba3930288e2eb40414f382bf6fd8' }}
         run: |
           git init -q src && cd src
           git fetch -q --depth 1 https://github.com/atto-lang/atto-source.cranelift.git $SHA
@@ -28,8 +29,8 @@ jobs:
           units) cargo test --locked --no-fail-fast --lib --bins --examples >$L 2>&1 || rc=$?;;
           guests)
             cargo build --locked --bin orescranelift >$L 2>&1 || rc=$?
-            N=$RUNNER_TEMP/native; git init -q $N; git -C $N fetch -q --depth=1 https://github.com/atto-lang/atto-source.llvm.git e4b51a3b4fce35136a7a12ecfae82b7c42506ae6; git -C $N checkout -q FETCH_HEAD -- src/main/cpp/oreslang/runtime; runtime=$N/src/main/cpp/oreslang/runtime
-            for t in identity named_arguments; do python3 tests/native_nominal_$t.py --compiler target/debug/orescranelift --runtime "$runtime" >>$L 2>&1 && echo "OBS guest $t ok" || { rc=1; echo "OBS guest $t FAILED"; }; done
+            N=$RUNNER_TEMP/native; git init -q $N; git -C $N fetch -q --depth=1 https://github.com/atto-lang/atto-source.llvm.git efd562aeb2843d3591554ad9515d4a80dda7719a; git -C $N checkout -q FETCH_HEAD -- src/main/cpp/oreslang/runtime; runtime=$N/src/main/cpp/oreslang/runtime
+            for t in identity named_arguments; do python3 tests/native_nominal_$t.py $([ $t = named_arguments ] && echo --backend cranelift) --compiler target/debug/orescranelift --runtime "$runtime" >>$L 2>&1 && echo "OBS guest $t ok" || { rc=1; echo "OBS guest $t FAILED"; }; done
             node --test tests/*.test.mjs >$L.n 2>&1 || true; grep -E "^. (tests|pass|fail) " $L.n | sed 's/^/OBS node /'; grep -E "^not ok|^✖" $L.n | sort -u | sed 's/^/OBS /' | head -40
             tail -20 $L | sed 's/^/OBS /';;
           *) T=$(ls tests/*.rs | xargs -n1 basename | sed 's/\.rs$//' | sort | awk "NR%4==$PART{print \"--test \" \$0}"); cargo test --locked --no-fail-fast $T >$L 2>&1 || rc=$?;;
