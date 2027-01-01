@@ -1,4 +1,4 @@
-name: durable and startup profiles
+name: final merges
 on: [push]
 permissions: {contents: read}
 jobs:
@@ -11,9 +11,10 @@ jobs:
         with: {dotnet-version: '10.0.x'}
       - run: |
           git init -q src && cd src
-          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.net.git a8e57071cfdf3358681fb6718d8012457f0d99fd
-          git checkout -q --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = a8e57071cfdf3358681fb6718d8012457f0d99fd
+          git fetch -q https://github.com/atto-lang/atto-source.net.git a8e57071cfdf3358681fb6718d8012457f0d99fd 81297f9be100ad8f0869d75656cb04560d5ec4fc
+          git checkout -q --detach 81297f9be100ad8f0869d75656cb04560d5ec4fc
+          git -c user.name=ci -c user.email=ci@localhost merge -q --no-edit a8e57071cfdf3358681fb6718d8012457f0d99fd
+          git log -1 --format='%H %P'
       - working-directory: src
         run: |
           sudo apt-get update -qq && sudo apt-get install -y clang zlib1g-dev binutils
@@ -31,9 +32,10 @@ jobs:
         with: {dotnet-version: '10.0.x'}
       - run: |
           git init -q src && cd src
-          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.net.git a8e57071cfdf3358681fb6718d8012457f0d99fd
-          git checkout -q --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = a8e57071cfdf3358681fb6718d8012457f0d99fd
+          git fetch -q https://github.com/atto-lang/atto-source.net.git a8e57071cfdf3358681fb6718d8012457f0d99fd 81297f9be100ad8f0869d75656cb04560d5ec4fc
+          git checkout -q --detach 81297f9be100ad8f0869d75656cb04560d5ec4fc
+          git -c user.name=ci -c user.email=ci@localhost merge -q --no-edit a8e57071cfdf3358681fb6718d8012457f0d99fd
+          git log -1 --format='%H %P'
       - working-directory: src
         run: node compiler/actor-init/check.mjs && bash compiler/actor-init/native.sh
   net-tests:
@@ -45,9 +47,10 @@ jobs:
         with: {dotnet-version: '10.0.x'}
       - run: |
           git init -q src && cd src
-          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.net.git a8e57071cfdf3358681fb6718d8012457f0d99fd
-          git checkout -q --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = a8e57071cfdf3358681fb6718d8012457f0d99fd
+          git fetch -q https://github.com/atto-lang/atto-source.net.git a8e57071cfdf3358681fb6718d8012457f0d99fd 81297f9be100ad8f0869d75656cb04560d5ec4fc
+          git checkout -q --detach 81297f9be100ad8f0869d75656cb04560d5ec4fc
+          git -c user.name=ci -c user.email=ci@localhost merge -q --no-edit a8e57071cfdf3358681fb6718d8012457f0d99fd
+          git log -1 --format='%H %P'
       - working-directory: src
         run: dotnet run --project verification/Ores.Net.Tests -c Release 2>&1 | tail -60
   java-durable:
@@ -58,9 +61,10 @@ jobs:
         with: {version: '25.3', java-version: '25', distribution: graalvm}
       - run: |
           git init -q src && cd src
-          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git 6aecaf8d79b7c9fd08e7a40d1191fb8be81895d6
-          git checkout -q --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = 6aecaf8d79b7c9fd08e7a40d1191fb8be81895d6
+          git fetch -q https://github.com/atto-lang/atto-source.java.git 6aecaf8d79b7c9fd08e7a40d1191fb8be81895d6 5c124869c4710ce7e403b9a8859288ae50c26f46
+          git checkout -q --detach 5c124869c4710ce7e403b9a8859288ae50c26f46
+          git -c user.name=ci -c user.email=ci@localhost merge -q --no-edit 6aecaf8d79b7c9fd08e7a40d1191fb8be81895d6
+          git log -1 --format='%H %P'
       - working-directory: src
         run: |
           mvn -B -ntp -q -DskipTests package
@@ -68,3 +72,33 @@ jobs:
           export ATTO_JAVA_CP="target/classes:$(cat target/cp.txt)" ATTO_TEST_NATIVE_IMAGE=1
           node tests/durable_counter_jvm_native.mjs
           ATTO_TEST_CLI=1 node tests/durable_scalar_codec_jvm.mjs
+  java-pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38
+        with: {python-version: '3.12'}
+      - run: |
+          git init -q src && cd src
+          git fetch -q https://github.com/atto-lang/atto-source.java.git 6aecaf8d79b7c9fd08e7a40d1191fb8be81895d6 5c124869c4710ce7e403b9a8859288ae50c26f46
+          git checkout -q --detach 5c124869c4710ce7e403b9a8859288ae50c26f46
+          git -c user.name=ci -c user.email=ci@localhost merge -q --no-edit 6aecaf8d79b7c9fd08e7a40d1191fb8be81895d6
+          git log -1 --format='%H %P'
+      - working-directory: src
+        run: for t in $(git ls-files 'tests/*atto_static_actor*' 'tests/*shared_actor*.py'); do echo "== $t"; python3 "$t" || exit 1; done
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - run: |
+          git init -q src && cd src
+          git fetch -q https://github.com/atto-lang/atto-source.rs.git 10cf10cb1778f5e8295542e2da1dae2c50807336 dde8976412b2c06673eb66dc362b0bf66d684a9a
+          git checkout -q --detach dde8976412b2c06673eb66dc362b0bf66d684a9a
+          git -c user.name=ci -c user.email=ci@localhost merge -q --no-edit 10cf10cb1778f5e8295542e2da1dae2c50807336
+          git log -1 --format='%H %P'
+      - working-directory: src
+        run: |
+          rc=0; cargo test --locked --no-fail-fast > "$RUNNER_TEMP/log" 2>&1 || rc=$?
+          grep -cE '^test result: ok' "$RUNNER_TEMP/log" || true
+          grep -E '^test .* FAILED|^error|could not compile' "$RUNNER_TEMP/log" | sort | head -80
+          exit $rc
