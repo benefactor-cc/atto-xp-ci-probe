@@ -1,246 +1,40 @@
-name: purity in java and graal, full suites
-'on':
-- push
-permissions:
-  contents: read
+name: probe
+on: push
+permissions: {}
 jobs:
-  java-0:
+  cl:
+    name: cl-${{ matrix.side }}-${{ matrix.part }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [new, base]
+        part: [0, 1, 2, 3, units, guests]
     steps:
-    - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
-      with:
-        version: '25.3'
-        java-version: '25'
-        distribution: graalvm
-    - run: 'sudo apt-get update -qq && sudo apt-get install -y -qq z3 >/dev/null
-
-        git init -q src && cd src
-
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git 888fd6076b5a1effe0dd3f5ad8028c9c30f2b543
-
-        git checkout -q --detach FETCH_HEAD
-
-        '
-    - working-directory: src
-      run: '(cd src/test/java && find . -name ''*Test.java'' -o -name ''*Tests.java'' -o -name ''Test*.java'' -o -name ''*TestCase.java'' | sed ''s#^./##'' | sort | awk ''NR%4==0'') > "$RUNNER_TEMP/inc"
-
-        echo "OBS classes $(wc -l < "$RUNNER_TEMP/inc")"
-
-        rc=0; (mvn -B -ntp -q test-compile || mvn -B -ntp -q test-compile) >/dev/null 2>&1; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
-
-        echo "OBS exit=$rc $(grep -E ''Tests run:.*Failures:'' "$RUNNER_TEMP/log" | tail -1)"
-
-        { grep -E ''^\[ERROR\]'' "$RUNNER_TEMP/log" || true; } | grep -E ''E_IF_EFFECT|:[0-9]+|Test\.'' | cut -c1-330 | sort -u | head -400 | sed ''s/^/OBS /''
-
-        '
-  java-1:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    steps:
-    - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
-      with:
-        version: '25.3'
-        java-version: '25'
-        distribution: graalvm
-    - run: 'sudo apt-get update -qq && sudo apt-get install -y -qq z3 >/dev/null
-
-        git init -q src && cd src
-
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git 888fd6076b5a1effe0dd3f5ad8028c9c30f2b543
-
-        git checkout -q --detach FETCH_HEAD
-
-        '
-    - working-directory: src
-      run: '(cd src/test/java && find . -name ''*Test.java'' -o -name ''*Tests.java'' -o -name ''Test*.java'' -o -name ''*TestCase.java'' | sed ''s#^./##'' | sort | awk ''NR%4==1'') > "$RUNNER_TEMP/inc"
-
-        echo "OBS classes $(wc -l < "$RUNNER_TEMP/inc")"
-
-        rc=0; (mvn -B -ntp -q test-compile || mvn -B -ntp -q test-compile) >/dev/null 2>&1; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
-
-        echo "OBS exit=$rc $(grep -E ''Tests run:.*Failures:'' "$RUNNER_TEMP/log" | tail -1)"
-
-        { grep -E ''^\[ERROR\]'' "$RUNNER_TEMP/log" || true; } | grep -E ''E_IF_EFFECT|:[0-9]+|Test\.'' | cut -c1-330 | sort -u | head -400 | sed ''s/^/OBS /''
-
-        '
-  java-2:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    steps:
-    - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
-      with:
-        version: '25.3'
-        java-version: '25'
-        distribution: graalvm
-    - run: 'sudo apt-get update -qq && sudo apt-get install -y -qq z3 >/dev/null
-
-        git init -q src && cd src
-
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git 888fd6076b5a1effe0dd3f5ad8028c9c30f2b543
-
-        git checkout -q --detach FETCH_HEAD
-
-        '
-    - working-directory: src
-      run: '(cd src/test/java && find . -name ''*Test.java'' -o -name ''*Tests.java'' -o -name ''Test*.java'' -o -name ''*TestCase.java'' | sed ''s#^./##'' | sort | awk ''NR%4==2'') > "$RUNNER_TEMP/inc"
-
-        echo "OBS classes $(wc -l < "$RUNNER_TEMP/inc")"
-
-        rc=0; (mvn -B -ntp -q test-compile || mvn -B -ntp -q test-compile) >/dev/null 2>&1; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
-
-        echo "OBS exit=$rc $(grep -E ''Tests run:.*Failures:'' "$RUNNER_TEMP/log" | tail -1)"
-
-        { grep -E ''^\[ERROR\]'' "$RUNNER_TEMP/log" || true; } | grep -E ''E_IF_EFFECT|:[0-9]+|Test\.'' | cut -c1-330 | sort -u | head -400 | sed ''s/^/OBS /''
-
-        '
-  java-3:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    steps:
-    - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
-      with:
-        version: '25.3'
-        java-version: '25'
-        distribution: graalvm
-    - run: 'sudo apt-get update -qq && sudo apt-get install -y -qq z3 >/dev/null
-
-        git init -q src && cd src
-
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git 888fd6076b5a1effe0dd3f5ad8028c9c30f2b543
-
-        git checkout -q --detach FETCH_HEAD
-
-        '
-    - working-directory: src
-      run: '(cd src/test/java && find . -name ''*Test.java'' -o -name ''*Tests.java'' -o -name ''Test*.java'' -o -name ''*TestCase.java'' | sed ''s#^./##'' | sort | awk ''NR%4==3'') > "$RUNNER_TEMP/inc"
-
-        echo "OBS classes $(wc -l < "$RUNNER_TEMP/inc")"
-
-        rc=0; (mvn -B -ntp -q test-compile || mvn -B -ntp -q test-compile) >/dev/null 2>&1; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
-
-        echo "OBS exit=$rc $(grep -E ''Tests run:.*Failures:'' "$RUNNER_TEMP/log" | tail -1)"
-
-        { grep -E ''^\[ERROR\]'' "$RUNNER_TEMP/log" || true; } | grep -E ''E_IF_EFFECT|:[0-9]+|Test\.'' | cut -c1-330 | sort -u | head -400 | sed ''s/^/OBS /''
-
-        '
-  graal-0:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    steps:
-    - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
-      with:
-        version: '25.3'
-        java-version: '25'
-        distribution: graalvm
-    - run: 'sudo apt-get update -qq && sudo apt-get install -y -qq z3 >/dev/null
-
-        git init -q src && cd src
-
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.graal.git e2fa3c272ac171cec96b3b525a1c9b8d1a171375
-
-        git checkout -q --detach FETCH_HEAD
-
-        '
-    - working-directory: src
-      run: '(cd src/test/java && find . -name ''*Test.java'' -o -name ''*Tests.java'' -o -name ''Test*.java'' -o -name ''*TestCase.java'' | sed ''s#^./##'' | sort | awk ''NR%4==0'') > "$RUNNER_TEMP/inc"
-
-        echo "OBS classes $(wc -l < "$RUNNER_TEMP/inc")"
-
-        rc=0; (mvn -B -ntp -q test-compile || mvn -B -ntp -q test-compile) >/dev/null 2>&1; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
-
-        echo "OBS exit=$rc $(grep -E ''Tests run:.*Failures:'' "$RUNNER_TEMP/log" | tail -1)"
-
-        { grep -E ''^\[ERROR\]'' "$RUNNER_TEMP/log" || true; } | grep -E ''E_IF_EFFECT|:[0-9]+|Test\.'' | cut -c1-330 | sort -u | head -400 | sed ''s/^/OBS /''
-
-        '
-  graal-1:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    steps:
-    - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
-      with:
-        version: '25.3'
-        java-version: '25'
-        distribution: graalvm
-    - run: 'sudo apt-get update -qq && sudo apt-get install -y -qq z3 >/dev/null
-
-        git init -q src && cd src
-
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.graal.git e2fa3c272ac171cec96b3b525a1c9b8d1a171375
-
-        git checkout -q --detach FETCH_HEAD
-
-        '
-    - working-directory: src
-      run: '(cd src/test/java && find . -name ''*Test.java'' -o -name ''*Tests.java'' -o -name ''Test*.java'' -o -name ''*TestCase.java'' | sed ''s#^./##'' | sort | awk ''NR%4==1'') > "$RUNNER_TEMP/inc"
-
-        echo "OBS classes $(wc -l < "$RUNNER_TEMP/inc")"
-
-        rc=0; (mvn -B -ntp -q test-compile || mvn -B -ntp -q test-compile) >/dev/null 2>&1; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
-
-        echo "OBS exit=$rc $(grep -E ''Tests run:.*Failures:'' "$RUNNER_TEMP/log" | tail -1)"
-
-        { grep -E ''^\[ERROR\]'' "$RUNNER_TEMP/log" || true; } | grep -E ''E_IF_EFFECT|:[0-9]+|Test\.'' | cut -c1-330 | sort -u | head -400 | sed ''s/^/OBS /''
-
-        '
-  graal-2:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    steps:
-    - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
-      with:
-        version: '25.3'
-        java-version: '25'
-        distribution: graalvm
-    - run: 'sudo apt-get update -qq && sudo apt-get install -y -qq z3 >/dev/null
-
-        git init -q src && cd src
-
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.graal.git e2fa3c272ac171cec96b3b525a1c9b8d1a171375
-
-        git checkout -q --detach FETCH_HEAD
-
-        '
-    - working-directory: src
-      run: '(cd src/test/java && find . -name ''*Test.java'' -o -name ''*Tests.java'' -o -name ''Test*.java'' -o -name ''*TestCase.java'' | sed ''s#^./##'' | sort | awk ''NR%4==2'') > "$RUNNER_TEMP/inc"
-
-        echo "OBS classes $(wc -l < "$RUNNER_TEMP/inc")"
-
-        rc=0; (mvn -B -ntp -q test-compile || mvn -B -ntp -q test-compile) >/dev/null 2>&1; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
-
-        echo "OBS exit=$rc $(grep -E ''Tests run:.*Failures:'' "$RUNNER_TEMP/log" | tail -1)"
-
-        { grep -E ''^\[ERROR\]'' "$RUNNER_TEMP/log" || true; } | grep -E ''E_IF_EFFECT|:[0-9]+|Test\.'' | cut -c1-330 | sort -u | head -400 | sed ''s/^/OBS /''
-
-        '
-  graal-3:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    steps:
-    - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
-      with:
-        version: '25.3'
-        java-version: '25'
-        distribution: graalvm
-    - run: 'sudo apt-get update -qq && sudo apt-get install -y -qq z3 >/dev/null
-
-        git init -q src && cd src
-
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.graal.git e2fa3c272ac171cec96b3b525a1c9b8d1a171375
-
-        git checkout -q --detach FETCH_HEAD
-
-        '
-    - working-directory: src
-      run: '(cd src/test/java && find . -name ''*Test.java'' -o -name ''*Tests.java'' -o -name ''Test*.java'' -o -name ''*TestCase.java'' | sed ''s#^./##'' | sort | awk ''NR%4==3'') > "$RUNNER_TEMP/inc"
-
-        echo "OBS classes $(wc -l < "$RUNNER_TEMP/inc")"
-
-        rc=0; (mvn -B -ntp -q test-compile || mvn -B -ntp -q test-compile) >/dev/null 2>&1; mvn -B -ntp test -Dsurefire.includesFile="$RUNNER_TEMP/inc" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/log" 2>&1 || rc=$?
-
-        echo "OBS exit=$rc $(grep -E ''Tests run:.*Failures:'' "$RUNNER_TEMP/log" | tail -1)"
-
-        { grep -E ''^\[ERROR\]'' "$RUNNER_TEMP/log" || true; } | grep -E ''E_IF_EFFECT|:[0-9]+|Test\.'' | cut -c1-330 | sort -u | head -400 | sed ''s/^/OBS /''
-
-        '
+      - env:
+          SHA: ${{ matrix.side == 'new' && '465700618d2f6903d662973a015fc8fb1b27332d' || '513adc9f3330ba3930288e2eb40414f382bf6fd8' }}
+        run: |
+          git init -q src && cd src
+          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.cranelift.git $SHA
+          git checkout -q --detach FETCH_HEAD; test "$(git rev-parse HEAD)" = $SHA
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libsqlite3-dev
+      - working-directory: src
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          L=$RUNNER_TEMP/log; rc=0
+          case $PART in
+          units) cargo test --locked --no-fail-fast --lib --bins --examples >$L 2>&1 || rc=$?;;
+          guests)
+            cargo build --locked --bin orescranelift >$L 2>&1 || rc=$?
+            runtime=$(find target/debug/build -name 'liborescranelift_runtime.a' -print -quit)
+            for t in identity named_arguments; do python3 tests/native_nominal_$t.py --compiler target/debug/orescranelift --runtime "$runtime" >>$L 2>&1 && echo "OBS guest $t ok" || { rc=1; echo "OBS guest $t FAILED"; }; done
+            node --test tests/*.test.mjs >$L.n 2>&1 || true; grep -E "^. (tests|pass|fail) " $L.n | sed 's/^/OBS node /'; grep -E "^not ok|^✖" $L.n | sort -u | sed 's/^/OBS /' | head -40
+            tail -20 $L | sed 's/^/OBS /';;
+          *) T=$(ls tests/*.rs | xargs -n1 basename | sed 's/\.rs$//' | sort | awk "NR%4==$PART{print \"--test \" \$0}"); cargo test --locked --no-fail-fast $T >$L 2>&1 || rc=$?;;
+          esac
+          echo "OBS exit=$rc groups=$(grep -c '^test result: ok' $L || true) passed=$(grep -cE '^test .* ok$' $L || true)"
+          grep -E '^test .* FAILED|^error' $L | sort -u | sed 's/^/OBS /' | head -80
+          grep -A8 -E '^---- .* stdout ----' $L | cut -c1-300 | head -200
+          exit $rc
