@@ -1,24 +1,41 @@
-name: JavaScript compile cache
+name: all five JavaScript pull requests
 'on':
 - push
 permissions:
   contents: read
 jobs:
-  js-cache:
+  js-all:
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     steps:
     - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
       with:
         node-version: 24
-    - name: Clone the exact public commit anonymously
-      run: 'git init -q src && cd src
+    - run: 'git clone -q --filter=blob:none https://github.com/atto-lang/atto-source.js.git src && cd src
 
-        git fetch -q --depth 1 https://github.com/atto-lang/atto-source.js.git 817211c77445d2238aeb4e013ab0a8c1e39bb30b
+        git config user.name probe; git config user.email probe@example.invalid
 
-        git checkout -q --detach FETCH_HEAD
+        git checkout -q --detach 5339043474296eb29c0f9fe1615ce811778ebeb2
 
-        test "$(git rev-parse HEAD)" = 817211c77445d2238aeb4e013ab0a8c1e39bb30b
+        git fetch -q origin 569460ccda4eb8231a04f77c6f17eb8030625668
+
+        git merge -q --no-edit 569460ccda4eb8231a04f77c6f17eb8030625668
+
+        git fetch -q origin 73a5ccd6ed5d7e5d9abc287b746f6bd907a9587c
+
+        git merge -q --no-edit 73a5ccd6ed5d7e5d9abc287b746f6bd907a9587c
+
+        git fetch -q origin 9980dc2762dda44743a866612c663b80a41e1c6b
+
+        git merge -q --no-edit 9980dc2762dda44743a866612c663b80a41e1c6b
+
+        git fetch -q origin 817211c77445d2238aeb4e013ab0a8c1e39bb30b
+
+        git merge -q --no-edit 817211c77445d2238aeb4e013ab0a8c1e39bb30b
+
+        git fetch -q origin 09fc0db0c0a7dee1e779a8869c058ecfff744556
+
+        git merge -q --no-edit 09fc0db0c0a7dee1e779a8869c058ecfff744556
 
         '
     - working-directory: src
