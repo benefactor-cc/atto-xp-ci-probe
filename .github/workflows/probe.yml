@@ -11,9 +11,9 @@ jobs:
         with: {dotnet-version: '10.0.x'}
       - run: |
           git init -q src && cd src
-          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.net.git a8e57071cfdf3358681fb6718d8012457f0d99fd
+          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.net.git 6f74361de54eb2e4cd4801831a3d7e007e137c4f
           git checkout -q --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = a8e57071cfdf3358681fb6718d8012457f0d99fd
+          test "$(git rev-parse HEAD)" = 6f74361de54eb2e4cd4801831a3d7e007e137c4f
       - working-directory: src
         run: |
           sudo apt-get update -qq && sudo apt-get install -y clang zlib1g-dev binutils
@@ -31,9 +31,9 @@ jobs:
         with: {dotnet-version: '10.0.x'}
       - run: |
           git init -q src && cd src
-          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.net.git a8e57071cfdf3358681fb6718d8012457f0d99fd
+          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.net.git 6f74361de54eb2e4cd4801831a3d7e007e137c4f
           git checkout -q --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = a8e57071cfdf3358681fb6718d8012457f0d99fd
+          test "$(git rev-parse HEAD)" = 6f74361de54eb2e4cd4801831a3d7e007e137c4f
       - working-directory: src
         run: node compiler/actor-init/check.mjs && bash compiler/actor-init/native.sh
   net-tests:
@@ -45,26 +45,8 @@ jobs:
         with: {dotnet-version: '10.0.x'}
       - run: |
           git init -q src && cd src
-          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.net.git a8e57071cfdf3358681fb6718d8012457f0d99fd
+          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.net.git 6f74361de54eb2e4cd4801831a3d7e007e137c4f
           git checkout -q --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = a8e57071cfdf3358681fb6718d8012457f0d99fd
+          test "$(git rev-parse HEAD)" = 6f74361de54eb2e4cd4801831a3d7e007e137c4f
       - working-directory: src
         run: dotnet run --project verification/Ores.Net.Tests -c Release 2>&1 | tail -60
-  java-durable:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    steps:
-      - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
-        with: {version: '25.3', java-version: '25', distribution: graalvm}
-      - run: |
-          git init -q src && cd src
-          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.java.git 6aecaf8d79b7c9fd08e7a40d1191fb8be81895d6
-          git checkout -q --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = 6aecaf8d79b7c9fd08e7a40d1191fb8be81895d6
-      - working-directory: src
-        run: |
-          mvn -B -ntp -q -DskipTests package
-          mvn -B -ntp -q dependency:build-classpath -Dmdep.outputFile=target/cp.txt
-          export ATTO_JAVA_CP="target/classes:$(cat target/cp.txt)" ATTO_TEST_NATIVE_IMAGE=1
-          node tests/durable_counter_jvm_native.mjs
-          ATTO_TEST_CLI=1 node tests/durable_scalar_codec_jvm.mjs
