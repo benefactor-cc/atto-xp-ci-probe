@@ -14,9 +14,9 @@ jobs:
       - name: Clone the exact public commit anonymously
         run: |
           git init -q src && cd src
-          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.llvm.git 7d30caddbe5ceebd41087d4817e6796c82bc1892
+          git fetch -q --depth 1 https://github.com/atto-lang/atto-source.llvm.git 64c100dfa383301c548bea79fb1844fe8660fbc8
           git checkout -q --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = 7d30caddbe5ceebd41087d4817e6796c82bc1892
+          test "$(git rev-parse HEAD)" = 64c100dfa383301c548bea79fb1844fe8660fbc8
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq build-essential cmake clang llvm-dev python3 ninja-build
       - run: cmake -G Ninja -S src -B src/build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
       - run: cmake --build src/build --parallel 4 --target oreslang-llvmc oreslang-native-class-string-parity-build
