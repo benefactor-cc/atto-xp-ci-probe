@@ -13,7 +13,7 @@ jobs:
         side: [new, main]
     steps:
       - run: |
-          SHA=${{ matrix.side == 'new' && '75ce240baed9243b2a957c7a965eec4171601e6a' || '33d75d21f86b71065513c80b870c6c62c7d5b317' }}
+          SHA=${{ matrix.side == 'new' && 'b9c271124c3031b6cf2098f2ce3d857512b4ed61' || '382cf90b78f50405c0fb2f9d4afc57e77bcea4f7' }}
           git clone -q https://github.com/atto-lang/atto-platform-conformance.git conf && cd conf && git checkout -q --detach $SHA
           export GITHUB_REPOSITORY=atto-lang/atto-platform-conformance; node --test --test-reporter=tap tests/design-pattern-historical-ledger.test.mjs tests/platform-portable-core-integrity.test.mjs > ../a 2>&1 || true
           grep -E "^ *not ok|^# (pass|fail)|error:|actual:|expected:" ../a | sed 's/^/PROBE alone /'
