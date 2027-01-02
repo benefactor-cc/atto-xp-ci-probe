@@ -13,7 +13,7 @@ jobs:
         side: [new, main]
         part: [1, 2, 3, 4]
     env:
-      SHA: ${{ matrix.side == 'new' && '1e37a3807aeda669876254f65a21f72bb3ad95a6' || '8724c72dc409743d8abfc8ee93f0af3a02868d83' }}
+      SHA: ${{ matrix.side == 'new' && '8f05281db8275c2d4d0c64e516e00742eca92b6a' || 'da7b37e5abccdd5b1a381f7e03732639c404837e' }}
     steps:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
