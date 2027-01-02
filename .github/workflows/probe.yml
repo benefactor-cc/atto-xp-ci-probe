@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        side: [new, main, with1475]
+        side: [new, main]
         part: [guests, suite]
     env:
       SIDE: ${{ matrix.side }}
@@ -21,8 +21,7 @@ jobs:
       - run: |
           git clone -q --filter=blob:none https://github.com/atto-lang/atto-source.net.git src && cd src
           git config user.name probe; git config user.email probe@example.invalid
-          if [ $SIDE = main ]; then git checkout -q --detach 59d350cf910bd43cb4c6105904341b3d0e9d2ba4; else git fetch -q origin 1dbf1646f086a23b1f811b74f4db2757bd652cc1; git checkout -q --detach 1dbf1646f086a23b1f811b74f4db2757bd652cc1; fi
-          if [ $SIDE = with1475 ]; then git fetch -q origin 6256985d266ac8065ea420e400bc1ad9fc61cb08; git merge -q --no-edit 6256985d266ac8065ea420e400bc1ad9fc61cb08; fi
+          if [ $SIDE = main ]; then git checkout -q --detach 0e828a27f6f97fad8e9628d68d0d2a6772cdee15; else git fetch -q origin 26dd0ca7f8ca741fa4983db2981fe26d81e09b5d; git checkout -q --detach 26dd0ca7f8ca741fa4983db2981fe26d81e09b5d; fi
           git log -1 --format='%H %T'
           rc=0
           if [ $PART = suite ]; then dotnet run --project verification/Ores.Net.Tests -c Release > "$RUNNER_TEMP/log" 2>&1 || rc=$?
