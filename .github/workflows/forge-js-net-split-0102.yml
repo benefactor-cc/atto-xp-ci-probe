@@ -1,0 +1,58 @@
+name: forge-js-net-split-0102
+on: [push]
+permissions: {}
+jobs:
+  forge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 6b7ab77639af402abec265722b37e0c67579431b
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 6b7ab77639af402abec265722b37e0c67579431b
+          git -C suite log -1 --format='%H %T'
+          git init -q compiler
+          git -C compiler -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.forge.git b928c845fce7cb84ff8c2aba5b06bc8ec372294d
+          git -C compiler checkout -q --detach FETCH_HEAD
+          test $(git -C compiler rev-parse HEAD) = b928c845fce7cb84ff8c2aba5b06bc8ec372294d
+          git -C compiler log -1 --format='%H %T'
+          cd compiler
+          export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+          cmake -S . -B build -DBUILD_TESTING=OFF -DCMAKE_CXX_COMPILER=clang++
+          cmake --build build --target forge_scalar --parallel 2
+          result=0
+          node ../suite/bin/verify-verified-core-strict-i64.mjs forge build/forge_scalar guards include || result=1
+          node ../suite/bin/check-file-session.mjs forge build/forge_scalar || result=1
+          exit "$result"
+  js:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.js.git 821ca102c707543302cfbe9a9414046e64966eb4
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = 821ca102c707543302cfbe9a9414046e64966eb4
+          git -C src log -1 --format='%H %T'
+          cd src
+          git ls-files tests | grep -E 'verified|refinement|quantity|strict|contract|division' | head -100
+          git grep -l 'compileVerifiedStrict' -- tests
+          git grep -nE ' / |div_trunc' -- 'tests/*quantit*' 'tests/*verified*' 'tests/*strict*' 'tests/*refine*' | cut -c1-145 | head -100 || true
+  net:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.net.git 3d918338e87e6b9d9aef32d96fa6aec019b9ddc3
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = 3d918338e87e6b9d9aef32d96fa6aec019b9ddc3
+          git -C src log -1 --format='%H %T'
+          cd src
+          git ls-files '*.csproj' | head -35
+          git grep -l -e 'verify=strict' -e E_PROTOCOL_RUNTIME_UNSUPPORTED -e 'E_VERIFY_UNPROVEN' -- '*.cs' | head -28 || true
+          dotnet --list-sdks
