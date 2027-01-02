@@ -1,0 +1,41 @@
+name: graal-session-return-0102
+on: [push]
+permissions: {}
+jobs:
+  truffle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.graal.git 59c7f21f672e657639770a2cb604830014d1f484
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = 59c7f21f672e657639770a2cb604830014d1f484
+          git -C src log -1 --format='%H %T'
+          export JAVA_HOME=$JAVA_HOME_25_X64
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export MAVEN_OPTS="-Xmx4g"
+          cd src
+          mvn -B -ntp -Dtest=ActorProtocolTypestateV1Test,ActorProtocolAffineCfgV1Test,ActorProtocolSourceCfgV1Test,ActorProtocolNominalResolverV1Test,ProtocolActorGuestTest test dependency:build-classpath -Dmdep.outputFile="$PWD/classpath"
+          cp="$PWD/target/classes:$(cat classpath)"
+          cat > /tmp/InspectRuntime.java <<'EOF'
+          import com.oracle.truffle.api.Truffle;
+          class InspectRuntime {
+           public static void main(String[] args) {
+             System.out.println("ENGINE "+Truffle.getRuntime().getClass().getName()+" "+Truffle.getRuntime().getName());
+           }
+          }
+          EOF
+          java --enable-native-access=ALL-UNNAMED -cp "$cp" /tmp/InspectRuntime.java
+          base=src/test/resources/protocol-actors-v1
+          for file in "$base"/reject/{answer_ignored_in_match,checked_without_a_name,unknown_protocol,handle_used_twice}.atto; do
+            echo "CHECK $file"
+            java --enable-native-access=ALL-UNNAMED -Dpolyglot.engine.WarnInterpreterOnly=false -cp "$cp" dev.oreslang.launcher.OresMain --check "$file" || test $? = 1
+          done
+          for t in 1 8; do
+            for file in "$base"/pass/*.atto; do
+              echo "GUEST $file $t"
+              java --enable-native-access=ALL-UNNAMED -Dpolyglot.engine.WarnInterpreterOnly=false -cp "$cp" dev.oreslang.launcher.OresMain --threads=$t "$file" || test $? = 42
+            done
+          done
