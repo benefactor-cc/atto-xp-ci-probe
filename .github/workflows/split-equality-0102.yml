@@ -1,0 +1,52 @@
+name: split-equality-0102
+on: [push]
+permissions: {}
+jobs:
+  java:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.java.git b280020e39d93040e396c1a6e5fde0155bf00894
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = b280020e39d93040e396c1a6e5fde0155bf00894
+          git -C src log -1 --format='%H %T'
+          export JAVA_HOME=$JAVA_HOME_25_X64
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export MAVEN_OPTS="-Xmx4g"
+          cd src
+          mvn -B -ntp -Dtest=EqualityFlowTest,StrictI64ArithmeticProofTest,ProtocolActorGuestTest test dependency:build-classpath -Dmdep.outputFile="$PWD/classpath"
+          cp="$PWD/target/classes:$(cat classpath)"
+          cat > /tmp/guard.atto <<'ATTO'
+          define dimension Time; define unit Second: Time; type Bounded = int where self >= 1 and self <= 42;
+          fnc f(int x, int y) -> int { if x != 0 && x == y { return Integer.div_trunc(42,y); } return 0; }
+          pub fnc main() -> int { return f(1,1); }
+          ATTO
+          java --enable-native-access=ALL-UNNAMED -Dpolyglot.engine.WarnInterpreterOnly=false -cp "$cp" dev.oreslang.launcher.OresMain --verify=strict --check /tmp/guard.atto
+          java --enable-native-access=ALL-UNNAMED -Dpolyglot.engine.WarnInterpreterOnly=false -cp "$cp" dev.oreslang.launcher.OresMain --verify=strict --print-i64 /tmp/guard.atto | grep -x '42'
+  graal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.graal.git a3465f3913f363ebe52c853880e76ae096e15dd9
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = a3465f3913f363ebe52c853880e76ae096e15dd9
+          git -C src log -1 --format='%H %T'
+          export JAVA_HOME=$JAVA_HOME_25_X64
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export MAVEN_OPTS="-Xmx4g"
+          cd src
+          mvn -B -ntp -Dtest=EqualityFlowTest,StrictI64ArithmeticProofTest,ProtocolActorGuestTest test dependency:build-classpath -Dmdep.outputFile="$PWD/classpath"
+          cp="$PWD/target/classes:$(cat classpath)"
+          cat > /tmp/guard.atto <<'ATTO'
+          define dimension Time; define unit Second: Time; type Bounded = int where self >= 1 and self <= 42;
+          fnc f(int x, int y) -> int { if x != 0 && x == y { return Integer.div_trunc(42,y); } return 0; }
+          pub fnc main() -> int { return f(1,1); }
+          ATTO
+          java --enable-native-access=ALL-UNNAMED -Dpolyglot.engine.WarnInterpreterOnly=false -cp "$cp" dev.oreslang.launcher.OresMain --verify=strict --check /tmp/guard.atto
+          java --enable-native-access=ALL-UNNAMED -Dpolyglot.engine.WarnInterpreterOnly=false -cp "$cp" dev.oreslang.launcher.OresMain --verify=strict --print-i64 /tmp/guard.atto | grep -x '42'
