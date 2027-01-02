@@ -1,0 +1,192 @@
+name: split-reconciled-0102
+on: [push]
+permissions: {}
+jobs:
+  java:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.java.git f66b6eef3b715c66455916176c2c6fcc3824e7d6
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = f66b6eef3b715c66455916176c2c6fcc3824e7d6
+          git -C src log -1 --format='%H %T'
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 4f6ce141b529a99c727ab52e5f161f9fd06f5cd9
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 4f6ce141b529a99c727ab52e5f161f9fd06f5cd9
+          git -C suite log -1 --format='%H %T'
+          export JAVA_HOME=$JAVA_HOME_25_X64
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export MAVEN_OPTS="-Xmx4g"
+          cd src
+          mvn -B -ntp -Dtest=ActorProtocolTypestateV1Test,ActorProtocolAffineCfgV1Test,ActorProtocolSourceCfgV1Test,ActorProtocolNominalResolverV1Test,ProtocolActorGuestTest,DurableCounterGuardedTest,DurableCounterTruffleTest,PackageGraphTest test dependency:build-classpath -Dmdep.outputFile="$PWD/classpath"
+          cp="$PWD/target/classes:$(cat classpath)"
+          cat > /tmp/repeat.atto <<'ATTO'
+          // order: sum 52
+          // flags: --threads 1
+          // flags: --threads 8
+          // scheduled: yes
+          define protocol Counting as
+            initial Idle
+            state Idle as
+              on Start -> Running replies bool
+            end
+            state Running as
+              on Add -> Running replies int
+              on Finish -> Done replies String
+            end
+            terminal state Done
+          end
+          define class Start implements UnaryRequest<bool> as pub val int base; end
+          define class Add implements UnaryRequest<int> as pub val int n; end
+          define class Finish implements UnaryRequest<String> as pub val int code; end
+          define actor Counter implements Counting as
+            state { let int sum = 0; }
+            receive(ActorMail<Start | Add | Finish> mail): void using state.read, state.write {
+              do match mail.value over
+                on is Start as val start -> {
+                  val first = start.base;
+                  self.handle_state(critical-write |s| -> { s.sum = first; });
+                  mail.respond_with(true).unwrap();
+                }
+                on is Add as val add -> {
+                  val more = add.n;
+                  val sum = self.handle_state(critical-write |s| -> { s.sum = s.sum + more; return s.sum; });
+                  mail.respond_with(sum).unwrap();
+                }
+                on is Finish as val finish -> {
+                  val sum = self.handle_state(critical-read |s| -> s.sum);
+                  mail.respond_with("sum " + to_string(sum)).unwrap();
+                }
+              end
+            }
+          end
+          fnc finish(rebind ProtocolHandle<Counter, Counting, Idle> handle): bool {
+            handle.abort_protocol();
+            return true;
+          }
+          susp fnc talk(): Result<int, RequestError> {
+            val idle = await spawn Counter();
+            for (let int i = 0; finish(take! idle); set i <- i + 1) {
+              if i == 2 do break; fi
+            }
+            return Ok(42);
+          }
+          pub susp fnc main(): int {
+            val result = await talk();
+            return result.unwrap();
+          }
+          ATTO
+          cat > /tmp/InspectLoop.java <<'EOF'
+          import dev.oreslang.parser.Parser;
+          class InspectLoop {
+            public static void main(String[] args) throws Exception {
+              Parser.parse(java.nio.file.Files.readString(java.nio.file.Path.of(args[0])));
+              System.out.println("PARSER_ACCEPTED_REPEAT");
+            }
+          }
+          EOF
+          java -cp "$cp" dev.oreslang.launcher.OresMain --check /tmp/repeat.atto 2>err && exit 1 || test $? = 1
+          grep -F 'E_MOVED:' err
+          grep -F 'idle' err
+          cd ..
+          node suite/bin/check-file-session.mjs java/preflight "$cp"
+          node suite/bin/check-protocol-actors.mjs java/frontend src
+          
+  graal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q src
+          git -C src -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.graal.git f29db9b633e0998eaaeea8db78feee569539d621
+          git -C src checkout -q --detach FETCH_HEAD
+          test $(git -C src rev-parse HEAD) = f29db9b633e0998eaaeea8db78feee569539d621
+          git -C src log -1 --format='%H %T'
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 4f6ce141b529a99c727ab52e5f161f9fd06f5cd9
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 4f6ce141b529a99c727ab52e5f161f9fd06f5cd9
+          git -C suite log -1 --format='%H %T'
+          export JAVA_HOME=$JAVA_HOME_25_X64
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export MAVEN_OPTS="-Xmx4g"
+          cd src
+          mvn -B -ntp -Dtest=ActorProtocolTypestateV1Test,ActorProtocolAffineCfgV1Test,ActorProtocolSourceCfgV1Test,ActorProtocolNominalResolverV1Test,ProtocolActorGuestTest,DurableCounterGuardedTest,DurableCounterTruffleTest,PackageGraphTest test dependency:build-classpath -Dmdep.outputFile="$PWD/classpath"
+          cp="$PWD/target/classes:$(cat classpath)"
+          cat > /tmp/repeat.atto <<'ATTO'
+          // order: sum 52
+          // flags: --threads 1
+          // flags: --threads 8
+          // scheduled: yes
+          define protocol Counting as
+            initial Idle
+            state Idle as
+              on Start -> Running replies bool
+            end
+            state Running as
+              on Add -> Running replies int
+              on Finish -> Done replies String
+            end
+            terminal state Done
+          end
+          define class Start implements UnaryRequest<bool> as pub val int base; end
+          define class Add implements UnaryRequest<int> as pub val int n; end
+          define class Finish implements UnaryRequest<String> as pub val int code; end
+          define actor Counter implements Counting as
+            state { let int sum = 0; }
+            receive(ActorMail<Start | Add | Finish> mail): void using state.read, state.write {
+              do match mail.value over
+                on is Start as val start -> {
+                  val first = start.base;
+                  self.handle_state(critical-write |s| -> { s.sum = first; });
+                  mail.respond_with(true).unwrap();
+                }
+                on is Add as val add -> {
+                  val more = add.n;
+                  val sum = self.handle_state(critical-write |s| -> { s.sum = s.sum + more; return s.sum; });
+                  mail.respond_with(sum).unwrap();
+                }
+                on is Finish as val finish -> {
+                  val sum = self.handle_state(critical-read |s| -> s.sum);
+                  mail.respond_with("sum " + to_string(sum)).unwrap();
+                }
+              end
+            }
+          end
+          fnc finish(rebind ProtocolHandle<Counter, Counting, Idle> handle): bool {
+            handle.abort_protocol();
+            return true;
+          }
+          susp fnc talk(): Result<int, RequestError> {
+            val idle = await spawn Counter();
+            for (let int i = 0; finish(take! idle); set i <- i + 1) {
+              if i == 2 do break; fi
+            }
+            return Ok(42);
+          }
+          pub susp fnc main(): int {
+            val result = await talk();
+            return result.unwrap();
+          }
+          ATTO
+          cat > /tmp/InspectLoop.java <<'EOF'
+          import dev.oreslang.parser.Parser;
+          class InspectLoop {
+            public static void main(String[] args) throws Exception {
+              Parser.parse(java.nio.file.Files.readString(java.nio.file.Path.of(args[0])));
+              System.out.println("PARSER_ACCEPTED_REPEAT");
+            }
+          }
+          EOF
+          java -cp "$cp" dev.oreslang.launcher.OresMain --check /tmp/repeat.atto 2>err && exit 1 || test $? = 1
+          grep -F 'E_MOVED:' err
+          grep -F 'idle' err
+          cd ..
+          node suite/bin/check-file-session.mjs graal/preflight "$cp"
+          node suite/bin/check-protocol-actors.mjs graal/frontend src
+          node suite/bin/check-protocol-actors.mjs graal/truffle src
