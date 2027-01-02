@@ -1,0 +1,50 @@
+name: final-actor-parity-0102
+on: [push]
+permissions: {}
+jobs:
+  java:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 182358f98173ec629615733c0859bc0b653cb81f
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 182358f98173ec629615733c0859bc0b653cb81f
+          git -C suite log -1 --format='%H %T'
+          git init -q suite/compiler
+          git -C suite/compiler -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.java.git e702725c2c93f8fb387b3766619fc78515c45bb2
+          git -C suite/compiler checkout -q --detach FETCH_HEAD
+          test $(git -C suite/compiler rev-parse HEAD) = e702725c2c93f8fb387b3766619fc78515c45bb2
+          git -C suite/compiler log -1 --format='%H %T'
+          export JAVA_HOME=$JAVA_HOME_25_X64
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export MAVEN_OPTS="-Xmx4g"
+          cd suite
+          node --test test/check-file-session.test.mjs test/check-protocol-actors.test.mjs
+          bash ci/check-managed-sessions.sh java compiler e702725c2c93f8fb387b3766619fc78515c45bb2
+          
+  graal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 182358f98173ec629615733c0859bc0b653cb81f
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 182358f98173ec629615733c0859bc0b653cb81f
+          git -C suite log -1 --format='%H %T'
+          git init -q suite/compiler
+          git -C suite/compiler -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.graal.git 9110646813f45b1e2220177f4150a448f143e95d
+          git -C suite/compiler checkout -q --detach FETCH_HEAD
+          test $(git -C suite/compiler rev-parse HEAD) = 9110646813f45b1e2220177f4150a448f143e95d
+          git -C suite/compiler log -1 --format='%H %T'
+          export JAVA_HOME=$JAVA_HOME_25_X64
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export MAVEN_OPTS="-Xmx4g"
+          cd suite
+          node --test test/check-file-session.test.mjs test/check-protocol-actors.test.mjs
+          bash ci/check-managed-sessions.sh graal compiler 9110646813f45b1e2220177f4150a448f143e95d
+          
