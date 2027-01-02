@@ -1,0 +1,143 @@
+name: strict-and-contracts-0102
+on: [push]
+permissions: {}
+jobs:
+  java:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 6b7ab77639af402abec265722b37e0c67579431b
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 6b7ab77639af402abec265722b37e0c67579431b
+          git -C suite log -1 --format='%H %T'
+          git init -q compiler
+          git -C compiler -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.java.git e702725c2c93f8fb387b3766619fc78515c45bb2
+          git -C compiler checkout -q --detach FETCH_HEAD
+          test $(git -C compiler rev-parse HEAD) = e702725c2c93f8fb387b3766619fc78515c45bb2
+          git -C compiler log -1 --format='%H %T'
+          export JAVA_HOME=$JAVA_HOME_25_X64
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export MAVEN_OPTS="-Xmx4g"
+          status=0
+          for tier in all guarded-contracts; do node suite/bin/verify-verified-core-strict-i64.mjs java compiler "$tier" || status=1; done
+          exit "$status"
+  graal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 6b7ab77639af402abec265722b37e0c67579431b
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 6b7ab77639af402abec265722b37e0c67579431b
+          git -C suite log -1 --format='%H %T'
+          git init -q compiler
+          git -C compiler -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.graal.git 9110646813f45b1e2220177f4150a448f143e95d
+          git -C compiler checkout -q --detach FETCH_HEAD
+          test $(git -C compiler rev-parse HEAD) = 9110646813f45b1e2220177f4150a448f143e95d
+          git -C compiler log -1 --format='%H %T'
+          export JAVA_HOME=$JAVA_HOME_25_X64
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export MAVEN_OPTS="-Xmx4g"
+          status=0
+          for tier in all guarded-contracts; do node suite/bin/verify-verified-core-strict-i64.mjs graal compiler "$tier" || status=1; done
+          exit "$status"
+  llvm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 6b7ab77639af402abec265722b37e0c67579431b
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 6b7ab77639af402abec265722b37e0c67579431b
+          git -C suite log -1 --format='%H %T'
+          git init -q compiler
+          git -C compiler -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.llvm.git a9731cb2bfb62d8f3b4e0c99fa58357b145db57a
+          git -C compiler checkout -q --detach FETCH_HEAD
+          test $(git -C compiler rev-parse HEAD) = a9731cb2bfb62d8f3b4e0c99fa58357b145db57a
+          git -C compiler log -1 --format='%H %T'
+          cd compiler
+          export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+          sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends llvm-dev clang
+          cmake -S . -B build -DBUILD_TESTING=OFF -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang
+          cmake --build build --target oreslang-llvmc --parallel 2
+          result=0
+          for tier in all guarded-contracts; do node ../suite/bin/verify-verified-core-strict-i64.mjs llvm build/oreslang-llvmc "$tier" || result=1; done
+          node ../suite/bin/check-file-session.mjs llvm build/oreslang-llvmc || result=1
+          exit "$result"
+  rs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 6b7ab77639af402abec265722b37e0c67579431b
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 6b7ab77639af402abec265722b37e0c67579431b
+          git -C suite log -1 --format='%H %T'
+          git init -q compiler
+          git -C compiler -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.rs.git 2e5f7e341ce03dc6de5241be64f17febb997531f
+          git -C compiler checkout -q --detach FETCH_HEAD
+          test $(git -C compiler rev-parse HEAD) = 2e5f7e341ce03dc6de5241be64f17febb997531f
+          git -C compiler log -1 --format='%H %T'
+          cd compiler
+          export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+          cargo build --locked --bin attoc
+          result=0
+          for tier in all guarded-contracts; do node ../suite/bin/verify-verified-core-strict-i64.mjs rs target/debug/attoc "$tier" || result=1; done
+          node ../suite/bin/check-file-session.mjs rs target/debug/attoc || result=1
+          exit "$result"
+  forge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 6b7ab77639af402abec265722b37e0c67579431b
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 6b7ab77639af402abec265722b37e0c67579431b
+          git -C suite log -1 --format='%H %T'
+          git init -q compiler
+          git -C compiler -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.forge.git b928c845fce7cb84ff8c2aba5b06bc8ec372294d
+          git -C compiler checkout -q --detach FETCH_HEAD
+          test $(git -C compiler rev-parse HEAD) = b928c845fce7cb84ff8c2aba5b06bc8ec372294d
+          git -C compiler log -1 --format='%H %T'
+          cd compiler
+          export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+          cmake -S . -B build -DBUILD_TESTING=OFF -DCMAKE_CXX_COMPILER=clang++
+          cmake --build build --target forge_scalar --parallel 2
+          result=0
+          for tier in all guarded-contracts; do node ../suite/bin/verify-verified-core-strict-i64.mjs forge build/forge_scalar "$tier" include || result=1; done
+          node ../suite/bin/check-file-session.mjs forge build/forge_scalar || result=1
+          exit "$result"
+  cranelift:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - run: |
+          set -euo pipefail
+          git init -q suite
+          git -C suite -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-platform-conformance.git 6b7ab77639af402abec265722b37e0c67579431b
+          git -C suite checkout -q --detach FETCH_HEAD
+          test $(git -C suite rev-parse HEAD) = 6b7ab77639af402abec265722b37e0c67579431b
+          git -C suite log -1 --format='%H %T'
+          git init -q compiler
+          git -C compiler -c fetch.fsckObjects=true fetch -q --no-tags --depth=1 https://github.com/atto-lang/atto-source.cranelift.git 64fbaaf8c101d87b3d5336a24bab365e869847eb
+          git -C compiler checkout -q --detach FETCH_HEAD
+          test $(git -C compiler rev-parse HEAD) = 64fbaaf8c101d87b3d5336a24bab365e869847eb
+          git -C compiler log -1 --format='%H %T'
+          cd compiler
+          export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+          cargo build --locked --bin orescranelift
+          result=0
+          for tier in all guarded-contracts; do node ../suite/bin/verify-verified-core-strict-i64.mjs cranelift target/debug/orescranelift "$tier" || result=1; done
+          node ../suite/bin/check-file-session.mjs cranelift target/debug/orescranelift || result=1
+          exit "$result"
